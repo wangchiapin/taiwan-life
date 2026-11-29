@@ -3,6 +3,8 @@ ORACLE = """() => {
   const t = Game.task, s = Game.state, S = t.slip, N = Game.N;
   const m = {
     START: '走進關帝廟',
+    SIGN_GATE: '好',
+    SIGN_THROW: '好',
     GATE: '從右邊的門（龍邊）進去。',
     TO_FIRE: '去點香處拿香點香',
     FIRE: t.fire === 'shake' ? '用手輕輕晃動，把火晃熄。' : '用另一隻手把火搧熄。',

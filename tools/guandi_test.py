@@ -195,8 +195,33 @@ with sync_playwright() as p:
     ev(page, 'Game.handleChoice(Game.transLabel()); Game.handleChoice(MAIN_RIGHT.slice())'); check('大殿插一支', any('把一支香插進大殿' in t for t in ev(page, 'Game.thought.map(t=>t.zh)')))
     ev(page, 'Game.handleChoice(Game.transLabel())'); check('進側殿', ev(page, 'Game.state') == 'SIDE')
     check('側殿一頁看完', '（你走到側殿，向其他神明拜了三下，插上最後一支香，雙手合十再拜一次。）' in txt(page) and 'Ami：你知道這些是哪些神明嗎？你可以上網查查看喔！我們去跟關聖帝君求個籤吧！' in txt(page) and txt(page, '#options-area') == '去求籤', txt(page))
-    opt(page, '去求籤'); check('回大殿擲筊', ev(page, 'Game.state') == 'THROW' and ev(page, 'Game.phase') == 'ready')
+    opt(page, '去求籤'); check('擲筊前先看告示牌', ev(page, 'Game.state') == 'SIGN_THROW')
+    opt(page, '好'); check('回大殿擲筊', ev(page, 'Game.state') == 'THROW' and ev(page, 'Game.phase') == 'ready')
     ctx.close()
+    # ── 告示牌過場：位置、Ami 台詞、白紙上的字放得下、翻譯、不扣分 ──
+    clean = "(q=>{const c=document.querySelector(q).cloneNode(true);c.querySelectorAll('rt,rp').forEach(e=>e.remove());return c.textContent})"
+    for mobile in (False, True):
+        ctx, page = open_game(b, errs, mobile=mobile)
+        page.set_viewport_size({'width': 320, 'height': 640} if mobile else {'width': 1000, 'height': 900})
+        opt(page, '走進關帝廟'); check('開場之後是告示牌', ev(page, 'Game.state') == 'SIGN_GATE')
+        for key, nxt, line, must in (('SIGN_GATE', 'GATE', 'Ami：我們來看一下告示寫什麼吧？', ['告示牌', '龍進虎出', '請由龍邊進、', '虎邊出。']),
+                                     ('SIGN_THROW', 'THROW', 'Ami：我們來看一下怎麼求籤吧！', ['告示牌', '擲筊', '一平一圓：聖筊（同意）', '兩個平面：笑筊（還沒決定）', '兩個圓面：陰筊（不同意）', '抽籤前要一個聖筊；', '抽籤後要連續三個聖筊，才是那支籤。'])):
+            for lang, script, phon in (('es', 'trad', 'pinyin'), ('en', 'simp', 'zhuyin'), ('zh', 'trad', 'off')):
+                tag = f'{key} {lang}/{script}/{phon} {"手機" if mobile else "電腦"}'
+                ev(page, f"Object.assign(Settings,{{lang:'{lang}',script:'{script}',phon:'{phon}'}}); Game.state='{key}'; Game._trans=null; Game.thought=null; Game.feedback=[]; Game.render()"); page.wait_for_timeout(250)
+                body = ev(page, clean + "('#npc-dialogue')"); paper = ev(page, clean + "('.sign-paper')")
+                check(tag + '：Ami 台詞和按鈕', ev(page, f'Z({line!r})') in body and [x.strip() for x in ev(page, "[...document.querySelectorAll('#options-area .opt')].map(b=>{const c=b.cloneNode(true);c.querySelectorAll('rt,rp').forEach(e=>e.remove());return c.textContent})")] == ['好'], body)
+                check(tag + '：字寫在白紙上', all(ev(page, f'Z({m!r})') in paper for m in must), paper)
+                fit = ev(page, "(()=>{const p=document.querySelector('.sign-paper'),t=p.firstElementChild;return [t.offsetHeight,p.clientHeight,t.scrollWidth,p.clientWidth,parseFloat(p.style.fontSize),document.querySelector('.sign-board img').naturalWidth]})()")
+                check(tag + '：字沒有超出白紙、圖有載到', fit[0] <= fit[1] and fit[2] <= fit[3] and fit[4] >= 10 and fit[5] == 720, fit)
+                check(tag + '：翻譯', page.locator('.sign-tr').count() == (0 if lang == 'zh' else 1))
+                check(tag + '：不放場景圖', not page.locator('#scene').is_visible())
+                miss = [w for w in ev(page, f"VOCAB.{key}.map(w=>Z(w[0]))") if w not in body]
+                check(tag + '：單字都在畫面上', not miss, miss)
+                page.screenshot(path=f'/tmp/t_{key}_{lang}_{int(mobile)}.png', full_page=True)
+            before = ev(page, '[Game.score, Game.mistakes]'); opt(page, '好')
+            check(key + ' 按好直接到下一關、不扣分', ev(page, 'Game.state') == nxt and ev(page, '[Game.score, Game.mistakes]') == before, ev(page, 'Game.state'))
+        ctx.close()
     # ── 籤支方框拿掉、籤櫃、側殿、解籤、聽懂題、登記單 ──
     ctx, page = open_game(b, errs)
     opts = lambda: ev(page, "[...document.querySelectorAll('#options-area .opt')].map(b=>b.dataset.raw||(c=>{c.querySelectorAll('rt').forEach(r=>r.remove());return c.textContent})(b.cloneNode(true)))")

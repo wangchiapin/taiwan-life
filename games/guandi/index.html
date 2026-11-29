@@ -96,6 +96,14 @@
   .toss.ready .bei svg { width: 46px; height: 96px; }
   #options-area .opt:disabled { opacity: .55; cursor: default; }
   .streak { text-align: center; color: var(--muted); font-size: 15px; padding-top: 4px; }
+  /* 告示牌過場 */
+  .sign-board { position: relative; width: min(100%, 360px); aspect-ratio: 3 / 4; margin: 6px auto 4px; }
+  .sign-board img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .sign-paper { position: absolute; left: 9%; top: 13%; width: 81%; height: 71.5%; display: flex; flex-direction: column; justify-content: center; text-align: center; color: #3b2418; line-height: 1.55; text-wrap: balance; }
+  .sign-paper .sign-head { font-weight: 700; color: var(--red-dark); font-size: .85em; }
+  .sign-paper .sign-title { font-weight: 700; font-size: 1.25em; margin-bottom: .25em; }
+  .sign-under { text-align: center; }
+  .sign-tr { color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: 4px; }
   .slip { text-align: center; line-height: 1.9; letter-spacing: 2px; }
   .slip .sn { font-weight: 700; color: var(--red-dark); font-size: 20px; }
   .slip .sg { display: inline-block; margin: 2px 0 6px; padding: 1px 12px; border-radius: 999px; background: var(--red); color: #fff; font-size: 15px; letter-spacing: 1px; }
@@ -517,12 +525,14 @@ const FAKE_NAMES = ['小美', '大衛', '阿明', '佩佩', 'Lucas', 'Sofía'];
 ══════════════════════════════════════ */
 const VOCAB = {
   START: [['關帝廟', 'templo de Guan Di', 'Guan Di temple'], ['關公', 'Guan Gong (Guan Yu)', 'Guan Gong (Guan Yu)'], ['保佑', 'proteger, bendecir', 'bless, protect'], ['不太順利', 'que no va muy bien', 'not going so well'], ['約', 'quedar (en verse)', 'arrange to meet'], ['見面', 'verse, encontrarse', 'meet'], ['陪', 'acompañar', 'keep someone company'], ['拜拜', 'ir a rezar (al templo)', 'pray at a temple'], ['鈔票', 'billete', 'banknote'], ['零錢', 'cambio, monedas', 'small change']],
+  SIGN_GATE: [['告示牌', 'letrero', 'sign'], ['龍進虎出', 'entrar por el dragón, salir por el tigre', 'enter by the dragon, exit by the tiger'], ['龍邊', 'lado del dragón (derecha)', 'dragon side (right)'], ['虎邊', 'lado del tigre (izquierda)', 'tiger side (left)']],
   GATE: [['龍邊', 'lado del dragón (derecha)', 'dragon side (right)'], ['虎邊', 'lado del tigre (izquierda)', 'tiger side (left)'], ['龍進虎出', 'entrar por el dragón, salir por el tigre', 'enter by the dragon, exit by the tiger'], ['告示牌', 'letrero', 'sign'], ['廟門', 'puerta del templo', 'temple gate'], ['中間', 'en medio', 'middle']],
   TO_FIRE: [['點香', 'encender el incienso', 'light incense'], ['香水', 'perfume', 'perfume'], ['很香', 'huele muy bien', 'smells great'], ['肚子餓', 'tener hambre', 'be hungry'], ['臭', 'apestar, oler mal', 'smelly']],
   FIRE: [['點火處', 'lugar para encender el incienso', 'place to light incense'], ['搧', 'abanicar', 'fan'], ['晃', 'agitar suavemente', 'shake gently'], ['吹', 'soplar', 'blow'], ['三炷香', 'tres varillas de incienso', 'three sticks of incense'], ['點著', 'encender, prender', 'light up'], ['香頭', 'punta del incienso', 'tip of the incense'], ['旺', '(fuego) fuerte, vivo', '(of fire) strong'], ['熄', 'apagar', 'put out'], ['踩', 'pisar', 'step on']],
   HEAVEN: [['天公爐', 'incensario del Cielo', 'Heaven’s incense burner'], ['天公', 'el Emperador del Cielo', 'the Heavenly Emperor'], ['拜', 'rendir culto, rezar', 'worship, pray'], ['大殿', 'salón principal', 'main hall'], ['側殿', 'salón lateral', 'side hall'], ['按照', 'según, siguiendo', 'according to'], ['順序', 'orden', 'order'], ['關聖帝君', 'Guan Shengdijun (Guan Gong)', 'Lord Guan (Guan Gong)'], ['神明', 'deidad', 'deity']],
   MAIN: [['關聖帝君', 'Guan Shengdijun (Guan Gong)', 'Lord Guan (Guan Gong)'], ['生日', 'cumpleaños', 'birthday'], ['住址', 'dirección', 'address'], ['名字', 'nombre', 'name'], ['心願', 'deseo', 'wish'], ['神像', 'estatua de una deidad', 'statue of a deity'], ['問好', 'saludar', 'greet'], ['身高', 'estatura', 'height'], ['體重', 'peso', 'weight'], ['電話號碼', 'número de teléfono', 'phone number']],
   SIDE: [['側殿', 'salón lateral', 'side hall'], ['神明', 'deidades', 'deities'], ['插', 'clavar, colocar', 'stick in'], ['最後', 'último', 'last'], ['雙手合十', 'juntar las palmas', 'press your palms together'], ['上網', 'conectarse a internet', 'go online'], ['查', 'buscar, consultar', 'look up'], ['求籤', 'pedir una suerte', 'ask for a fortune']],
+  SIGN_THROW: [['告示牌', 'letrero', 'sign'], ['求籤', 'pedir una suerte', 'ask for a fortune'], ['擲筊', 'lanzar los jiaobei', 'throw the moon blocks'], ['聖筊', 'sí (una plana, una redonda)', 'yes (one flat, one round)'], ['笑筊', 'sonrisa (dos planas)', 'smile (both flat)'], ['陰筊', 'no (dos redondas)', 'no (both round)'], ['同意', 'estar de acuerdo', 'agree'], ['決定', 'decidir', 'decide'], ['平面', 'cara plana', 'flat side'], ['圓面', 'cara redonda', 'round side'], ['抽籤', 'sacar la suerte', 'draw a fortune stick'], ['連續', 'seguidos', 'in a row']],
   THROW: [['筊杯', 'jiaobei (bloques de madera)', 'moon blocks'], ['聖筊', 'sí (una plana, una redonda)', 'yes (one flat, one round)'], ['笑筊', 'sonrisa (dos planas)', 'smile (both flat)'], ['陰筊', 'no (dos redondas)', 'no (both round)'], ['丟', 'lanzar', 'throw'], ['求籤', 'pedir una suerte', 'ask for a fortune'], ['平面', 'cara plana', 'flat side'], ['圓面', 'cara redonda', 'round side']],
   CONFIRM: [['筊杯', 'jiaobei (bloques de madera)', 'moon blocks'], ['聖筊', 'sí (una plana, una redonda)', 'yes (one flat, one round)'], ['笑筊', 'sonrisa (dos planas)', 'smile (both flat)'], ['陰筊', 'no (dos redondas)', 'no (both round)'], ['連續', 'seguidos', 'in a row'], ['丟', 'lanzar', 'throw']],
   DRAW: [['籤筒', 'cilindro con varillas', 'fortune stick holder'], ['隨便', 'de cualquier manera', 'any old way'], ['用力', 'con fuerza', 'hard, with force'], ['丟', 'lanzar, tirar', 'throw'], ['輕搖', 'agitar suavemente', 'shake gently'], ['掉出來', 'caerse (hacia fuera)', 'fall out']],
@@ -569,8 +579,23 @@ const TRANS_VOCAB = {
 const GOOD_GRADES = ['上上', '上吉', '中吉'];   // 看籤詩：好籤和不好的籤（中平、下下），「躺平」選項不一樣
 const READ_WORDS = VOCAB.READ, FIRE_WORDS = VOCAB.FIRE, END_WORDS = VOCAB.END;   // 完整清單；每局只列看得到的（setup() 和結局裡挑）
 
+/* 告示牌過場：圖是空白告示牌（images/sign.png），字由這裡寫在白紙上（才能切換簡體、拼音／注音），翻譯放在告示牌下面 */
+const SIGN_CARDS = {
+  SIGN_GATE: {
+    title: '龍進虎出', lines: ['請由龍邊進、', '虎邊出。'],
+    es: ['Se entra por el dragón y se sale por el tigre.', 'Entra por el lado del dragón y sal por el lado del tigre.'],
+    en: ['Enter by the dragon, exit by the tiger.', 'Please enter on the dragon side and exit on the tiger side.']
+  },
+  SIGN_THROW: {
+    title: '擲筊', lines: ['一平一圓：聖筊（同意）', '兩個平面：笑筊（還沒決定）', '兩個圓面：陰筊（不同意）', '抽籤前要一個聖筊；', '抽籤後要連續三個聖筊，才是那支籤。'],
+    es: ['Lanzar los jiaobei', 'Una plana y una redonda: sí (de acuerdo).', 'Dos planas: sonrisa (aún no decide).', 'Dos redondas: no (en desacuerdo).', 'Antes de sacar la varilla hace falta un «sí»; después, tres «sí» seguidos para confirmar que es esa.'],
+    en: ['Throwing the moon blocks', 'One flat and one round: yes (agree).', 'Both flat: smile (undecided).', 'Both round: no (disagree).', 'One yes before drawing; afterwards, three yeses in a row to confirm the stick.']
+  }
+};
+
 /* 關卡名稱（錯誤紀錄用） */
 const STAGE = {
+  SIGN_GATE: ['看告示牌', 'leer el letrero', 'reading the sign'], SIGN_THROW: ['看告示牌', 'leer el letrero', 'reading the sign'],
   GATE: ['走哪個門', 'qué puerta usar', 'which door'], TO_FIRE: ['去點香', 'ir a encender el incienso', 'going to light incense'], FIRE: ['熄香', 'apagar la llama del incienso', 'putting out the flame'], HEAVEN: ['拜天公', 'rezar al Cielo', 'praying to Heaven'],
   MAIN: ['拜關公', 'rezar a Guan Gong', 'praying to Guan Gong'], THROW: ['擲筊', 'lanzar los jiaobei', 'throwing the moon blocks'], DRAW: ['抽籤', 'sacar la suerte', 'drawing a fortune'], CONFIRM: ['確認籤支', 'confirmar la varilla', 'confirming the stick'],
   SLIP_NUM: ['核對籤詩', 'revisar el papel de la suerte', 'checking the slip'], READ: ['看籤詩', 'leer la suerte', 'reading the fortune'],
@@ -596,7 +621,7 @@ const PLACES = {
    任務提示：廟裡的告示牌和廟公報的價錢（Ami 全程在旁邊，不列她的話）；不扣分，結果頁顯示看了幾次
 ══════════════════════════════════════ */
 const Hints = makeHints({ render: stdHintsRender });
-const STATE_ORDER = ['START', 'GATE', 'TO_FIRE', 'FIRE', 'HEAVEN', 'MAIN', 'SIDE', 'THROW', 'DRAW', 'CONFIRM', 'SLIP_NUM', 'READ', 'ASK', 'MEAN', 'FILL', 'REGISTER', 'PAY', 'PAY_FIX', 'CHANGE', 'GO_AMULET', 'AMULET', 'CHARM', 'GUOLU', 'EXIT', 'END', 'RESULT'];
+const STATE_ORDER = ['START', 'SIGN_GATE', 'GATE', 'TO_FIRE', 'FIRE', 'HEAVEN', 'MAIN', 'SIDE', 'SIGN_THROW', 'THROW', 'DRAW', 'CONFIRM', 'SLIP_NUM', 'READ', 'ASK', 'MEAN', 'FILL', 'REGISTER', 'PAY', 'PAY_FIX', 'CHANGE', 'GO_AMULET', 'AMULET', 'CHARM', 'GUOLU', 'EXIT', 'END', 'RESULT'];
 /* 「我的狀況」手上的錢和東西：[從哪一關開始, 中, 西, 英] */
 const HAVE = [
   ['START', '你身上有：一張一千元的鈔票，還有一點零錢', 'Llevas: un billete de NT$1000 y algo de cambio', 'You have: one 1,000-dollar bill and some small change'],
@@ -629,7 +654,7 @@ const Game = defineGame({
   att: {},                       // 每一關選了幾次（第一次就對才給綠卡）
   cash: null,
   ti: 0, streak: 0, goNext: null,   // 擲筊：第幾次、連續幾個聖筊、這一關丟完要去哪裡（null＝還要再丟）
-  EXTRA_IMAGES: ['images/throw_happy.jpg', 'images/cabinet_sorry.jpg', 'images/desk_sorry.jpg', 'images/go_desk.jpg', 'images/gate_in.jpg', 'images/fire_out.jpg', 'images/draw_done.jpg', 'images/draw_bg.jpg', 'images/draw_hands.png'],   // imageFor() 才會用到的圖，也先載好
+  EXTRA_IMAGES: ['images/sign.png', 'images/throw_happy.jpg', 'images/cabinet_sorry.jpg', 'images/desk_sorry.jpg', 'images/go_desk.jpg', 'images/gate_in.jpg', 'images/fire_out.jpg', 'images/draw_done.jpg', 'images/draw_bg.jpg', 'images/draw_hands.png'],   // imageFor() 才會用到的圖，也先載好
   /* 過場頁預設用上一關的圖；旁白已經到下一個畫面時，改用符合旁白的圖：熄火後（香頭只剩灰） */
   imageFor() {
     /* 第三個聖筊：Ami 興奮地笑 */
@@ -825,6 +850,28 @@ const Game = defineGame({
     this._tr.push({ zh: rows.map(x => x.zh).join(' '), es: rows.map(x => x.es).join(' '), en: rows.map(x => x.en).join(' ') });
     const tr1 = `<button class="tr-btn" data-tr="${this._tr.length - 1}" aria-label="翻譯 Traducir">${TR_ICON}</button>`;
     return `<div class="list"><div class="t">${r('我的狀況')}<span class="grow"></span>${sp1}${tr1}</div>` + rows.map(x => `<div>• ${r(x.zh)}</div>`).join('') + '</div>';
+  },
+  /* 告示牌：Ami 的一句話 → 告示牌（字寫在白紙上）→ 朗讀鈕和翻譯 */
+  signHTML(key) {
+    const c = SIGN_CARDS[key], r = s => this.ruby(s);
+    this._spk.push({ text: ['告示牌', c.title, ...c.lines].reduce((a, l) => a + (/[。；、，]$/.test(a) ? '' : '。') + l), who: null });   // 朗讀：原本沒有標點的行之間補一個停頓
+    const sp = spkBtn(this._spk.length - 1, '朗讀 ' + X('Escuchar', 'Listen'));
+    const tr = X(c.es, c.en);
+    return `<div class="sign-board"><img src="images/sign.png" alt=""><div class="sign-paper"><div class="sign-text">` +
+      `<div class="sign-head">${r('告示牌')}</div><div class="sign-title">${r(c.title)}</div>` +
+      c.lines.map(l => `<div>${r(l)}</div>`).join('') + `</div></div></div>` +
+      `<div class="sign-under">${sp}${tr ? `<div class="sign-tr">${tr.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}</div>`;
+  },
+  /* 白紙大小固定：字多或畫面窄時把字縮到放得下 */
+  fitSign(box) {
+    const board = box.querySelector('.sign-board'); if (!board) return;
+    const paper = board.querySelector('.sign-paper'), text = paper.firstElementChild;
+    const fit = () => {
+      if (!paper.clientHeight) return;
+      let px = 26; paper.style.fontSize = px + 'px';
+      while (px > 8 && (text.offsetHeight > paper.clientHeight || text.scrollWidth > paper.clientWidth)) paper.style.fontSize = --px + 'px';
+    };
+    fit(); new ResizeObserver(fit).observe(board); if (document.fonts) document.fonts.ready.then(fit);
   },
   /* 筊杯：phase ready（拿在手上）→ fly（丟出去）→ landed（落地，Ami 說是什麼筊）；還要再丟就直接在落地的筊杯上再滑一次 */
   phase: 'ready', round: 0, last: null,
@@ -1052,7 +1099,25 @@ const Game = defineGame({
           L('我：好，我們進去吧。', 'Yo: Bien, entremos.', "Me: OK, let's go in.")
         ],
         options: ['走進關帝廟'],
-        next: () => { Game.startTimer(); Game.state = 'GATE'; }
+        next: () => { Game.startTimer(); Game.state = 'SIGN_GATE'; }
+      },
+
+      /* ═══ 告示牌過場：走哪個門之前、擲筊之前各看一次（不扣分） ═══ */
+      SIGN_GATE: {
+        place: 'temple', noImage: true,
+        html: () => Game.formatText([ami('我們來看一下告示寫什麼吧？', '¿Vemos qué dice el letrero?', 'Shall we see what the sign says?')]) + Game.signHTML('SIGN_GATE'),
+        mount: box => Game.fitSign(box),
+        dialogue: () => [],
+        options: ['好'],
+        next: () => { Game.state = 'GATE'; }
+      },
+      SIGN_THROW: {
+        place: 'temple', noImage: true,
+        html: () => Game.formatText([ami('我們來看一下怎麼求籤吧！', '¡Veamos cómo se pide una suerte!', "Let's see how to ask for a fortune stick!")]) + Game.signHTML('SIGN_THROW'),
+        mount: box => Game.fitSign(box),
+        dialogue: () => [],
+        options: ['好'],
+        next: () => { Game.state = 'THROW'; }
       },
 
       /* ═══ 龍進虎出 ═══ */
@@ -1151,7 +1216,7 @@ const Game = defineGame({
         dialogue: () => [narr('你走到側殿，向其他神明拜了三下，插上最後一支香，雙手合十再拜一次。', 'Vas al salón lateral, haces tres reverencias a las otras deidades, pones la última varilla, juntas las manos y haces otra reverencia.', 'You go to the side hall, bow three times to the other deities, place the last stick, press your palms together and bow once more.'),
           ami('你知道這些是哪些神明嗎？你可以上網查查看喔！我們去跟關聖帝君求個籤吧！', '¿Sabes qué deidades son estas? ¡Puedes buscarlo en internet! ¡Vamos a pedirle una suerte a Guan Shengdijun!', "Do you know which deities these are? You can look them up online! Let's go and ask Lord Guan for a fortune!")],
         options: [NEXT_LABEL.THROW],
-        next: () => { Game.state = 'THROW'; }
+        next: () => { Game.state = 'SIGN_THROW'; }
       },
 
       /* ═══ 擲筊（抽籤前）：一個聖筊，才可以抽籤 ═══ */
