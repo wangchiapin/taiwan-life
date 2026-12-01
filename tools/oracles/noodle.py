@@ -1,7 +1,7 @@
 # 麵店 noodle：smoke.py 用的正解（照這個玩應該 100 分）
 ORACLE = """() => {
   const t = Game.task, s = Game.state, T = t.truth;
-  const sideOk = () => Game.k < t.sides.length ? '加' + t.sides[Game.k].m + t.sides[Game.k].zh + '。' : (Game.k === 0 ? '滷味不用，謝謝。' : '不用了，謝謝。');
+  const sideOk = () => { const n = t.sides.find(x => !Game.tray.includes(x.id)); return n ? sidePick(n) : (t.sides.length ? '夾好了' : '滷味不用，謝謝。'); };
   const m = {
     START: '走進麵店', NOODLE: '我要' + t.noodle.zh + '。', SIZE: SIZES[t.size].zh + '。', SPICY: t.spicy.opt, SCAL: t.scal ? '要蔥。' : '不要蔥。',
     SIDE: sideOk, EAT: EATS[t.eat].zh + '。',
