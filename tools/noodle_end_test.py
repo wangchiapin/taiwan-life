@@ -24,6 +24,7 @@ HELP = """() => {
     go(m.scal ? '要蔥。' : '不要蔥。');
     m.sides.forEach(id => go(sidePick(SIDES.find(s => s.id === id))));
     go(m.sides.length ? '夾好了' : '滷味不用，謝謝。');
+    go('我自己要大碗的牛肉麵。'); go('滷味不用，謝謝。');   // 自己的一碗：不核對對錯，只加進總價
     go(m.eat === 'here' ? '內用。' : '外帶。');
   };
   // 照 Ami 的訂單（正解）的內容
@@ -41,6 +42,8 @@ HELP = """() => {
   window.ocAns = catchIt => { const t = Game.task, d = diffOf(t.ocSaid, t.truth); return catchIt && d.length ? OC.fixMulti(d, t.truth) : '對，沒錯。'; };
   window.hoAns = catchIt => { const t = Game.task, d = diffOf(t.hoGot, t.truth); return catchIt && d.length ? OC.fixMulti(d, t.truth) : '好，謝謝。'; };
   // 付錢、找錢照正解走完（用 smoke 的正解）
+  // 照正解走到指定關卡就停（付錢、外帶的餐具問題、內用的餐具調味都由 oracle 走）
+  window.payTo = (ORC, stop) => { let n = 0; while (Game.state !== stop && !['END', 'RESULT'].includes(Game.state) && n++ < 40) { const a = (0, eval)('(' + ORC + ')')(); go(a); } };
   window.payOn = (ORC) => { let n = 0; while (!['END', 'RESULT'].includes(Game.state) && n++ < 30) { const a = (0, eval)('(' + ORC + ')')(); go(a); } };
 }"""
 
@@ -68,10 +71,11 @@ def run_case(b, name, wrong_keys, oc=None, ho=None, catch_oc=False, catch_ho=Fal
     check(f'{name}：點餐到最後，不跳紅卡、不扣分、進到複誦', st0 == ['ORDER_CHECK', 0, 0], st0)
     page.evaluate('k=>setOC(k)', oc)
     page.evaluate('c=>go(ocAns(c))', catch_oc)
+    page.evaluate('ORC=>payTo(ORC,"HANDOVER")', ORC)
+    tot = page.evaluate('[Game.task.total, priceOf(Game.task.mine), Game.state]')
+    check(f'{name}：價錢照實際點的算（含自己那碗），付完錢才端麵', tot[0] == tot[1] and tot[2] == 'HANDOVER', tot)
     page.evaluate('k=>setHO(k)', ho)
     page.evaluate('c=>go(hoAns(c))', catch_ho)
-    tot = page.evaluate('[Game.task.total, priceOf(Game.task.mine), Game.task.bowl&&1]')
-    check(f'{name}：價錢照實際點的算', tot[0] == tot[1], tot)
     page.evaluate('ORC=>payOn(ORC)', ORC)
     r = summary(page); r['say'] = ami_end(page); r['errs'] = errs[:2]
     ctx.close(); return r
@@ -114,7 +118,7 @@ with sync_playwright() as p:
             if page.evaluate('Game.task.eat') == ('here' if here else 'togo'): break
             ctx.close()
         p = page.evaluate('truthPick()'); p = page.evaluate('([p,k])=>wrongOf(p,k)', [p, 'eat'])
-        page.evaluate('m=>order(m)', p); page.evaluate('setOC(null)'); page.evaluate('go(ocAns(false))'); page.evaluate('setHO(null)'); page.evaluate('go(hoAns(false))')
+        page.evaluate('m=>order(m)', p); page.evaluate('setOC(null)'); page.evaluate('go(ocAns(false))'); page.evaluate('ORC=>payTo(ORC,"HANDOVER")', ORC); page.evaluate('setHO(null)'); page.evaluate('go(hoAns(false))')
         page.evaluate('ORC=>payOn(ORC)', ORC)
         say = ami_end(page); r = summary(page)
         if here:
@@ -127,15 +131,16 @@ with sync_playwright() as p:
     # 5. 點對，但付錢過程錯 3 次 → 也是壞結局；錯 2 次 → 好結局
     for n, want in ((2, True), (3, False)):
         ctx, page, errs = new_game(b)
-        p = page.evaluate('truthPick()'); page.evaluate('m=>order(m)', p); page.evaluate('setOC(null)'); page.evaluate('go(ocAns(true))'); page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
+        p = page.evaluate('truthPick()'); page.evaluate('m=>order(m)', p); page.evaluate('setOC(null)'); page.evaluate('go(ocAns(true))'); page.evaluate('ORC=>payTo(ORC,"HANDOVER")', ORC)
         for _ in range(n): page.evaluate("Game.addMistake(M('測試','t','t'))")
+        page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
         page.evaluate('ORC=>payOn(ORC)', ORC)
         r = summary(page); check(f'點對、其他錯 {n} 次：{"好" if want else "壞"}結局', r['good'] is want and r['diff'] == [], r)
         ctx.close()
 
     # 6. 付錢照舊當場抓：選了沒禮貌的說法馬上扣分、停在原地
     ctx, page, errs = new_game(b)
-    p = page.evaluate('truthPick()'); page.evaluate('m=>order(m)', p); page.evaluate('setOC(null)'); page.evaluate('go(ocAns(true))'); page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
+    p = page.evaluate('truthPick()'); page.evaluate('m=>order(m)', p); page.evaluate('setOC(null)'); page.evaluate('go(ocAns(true))'); page.evaluate('ORC=>payTo(ORC,"PAY")', ORC)
     st = page.evaluate('Game.state'); page.evaluate("go('你是不是想騙我的錢啊？')")
     check('付錢：選沒禮貌的說法，當場扣分、停在報價這關', st == 'PAY' and page.evaluate("[Game.state,Game.mistakes,Game.feedback.some(f=>f.type==='bad')]") == ['PAY', 1, True], page.evaluate('[Game.state,Game.mistakes]'))
     ctx.close()
@@ -154,13 +159,117 @@ with sync_playwright() as p:
     for i in range(6): page.evaluate("go(sidePick(SIDES[0]))")
     t = page.evaluate("[Game.tray.length, Game.lastAct && Game.lastAct.zh]")
     check('盤子最多放四樣，第五次出現「裝滿了」', t == [4, '盤子裝滿了，放不下了。'], t)
-    page.evaluate("go('夾好了'); go('內用。')")
+    page.evaluate("go('夾好了'); go('我自己要小碗的乾麵。'); go('滷味不用，謝謝。'); go('內用。')")
     sd = page.evaluate("[sideNamesC(Game.task.mine.sides,'zh'), sideNamesC(Game.task.mine.sides,'es')]")
     check('同一種夾四次：念「四顆滷蛋」', sd[0] == '四顆滷蛋' and sd[1] == '4 × huevo estofado', sd)
     ok = page.evaluate("(()=>{Game.settle(Game.task.mine);return Game.task.extra.price>0&&Game.task.total===priceOf(Game.task.mine)})()")
     check('盤子裝滿四顆滷蛋：多算的項目找得到、價錢照實際算', ok)
     check('整個過程沒有程式錯誤', not errs, errs[:2])
     ctx.close()
+
+    # 8. 新流程（2026-12-02）：自己點的一碗、外帶餐具／辣椒油酸菜、內用餐具與調味、結局旁白、點好的東西用照片
+    def fresh(eat_t):
+        for _ in range(80):
+            c, pg, er = new_game(b)
+            if pg.evaluate('Game.task.eat') == eat_t: return c, pg, er
+            c.close()
+        raise SystemExit('抽不到 ' + eat_t)
+    def to_check(pg, eat=None, cat=True):
+        p = pg.evaluate('truthPick()')
+        if eat: p['eat'] = eat
+        pg.evaluate('m=>order(m)', p); pg.evaluate('setOC(null)'); pg.evaluate('c=>go(ocAns(c))', cat)
+    def end_of(pg):
+        pg.evaluate('ORC=>payOn(ORC)', ORC); r = summary(pg); r['say'] = ami_end(pg); return r
+    COND_ALL = "CONDS.map(c=>c.zh)"
+
+    # 8a 內用（Ami 內用、你也選內用）：核對 → 付錢 → 找 Ami → 拿餐具 → 擦 → 鋪衛生紙 → 拿調味 → 端麵
+    ctx, page, errs = fresh('here'); to_check(page)
+    check('內用：老闆核對完先付錢', page.evaluate('Game.state') == 'PAY', page.evaluate('Game.state'))
+    own = page.evaluate('[!!Game.task.own, Game.task.own && Game.task.own.noodle.zh]')
+    check('自己點的那一碗有記下來', own == [True, '牛肉麵'], own)
+    tp = page.evaluate('[Game.task.total, priceOf(Game.task.truth) - ownPrice() + ownPrice()]')
+    page.evaluate('ORC=>payTo(ORC,"FIND")', ORC)
+    check('內用：付完錢才進去找 Ami', page.evaluate('Game.state') == 'FIND', page.evaluate('Game.state'))
+    tot = page.evaluate('[Game.task.total, Game.task.mine.noodle[Game.task.mine.size] + sum(Game.task.mine.sides.map(s=>s.p)) + Game.task.own.noodle[Game.task.own.size] + sum(Game.task.own.sides.map(s=>s.p))]')
+    check('總價包含自己那碗', tot[0] == tot[1], tot)
+    page.evaluate("go('走過去坐下。')")
+    page.evaluate("go('什麼都不拿，直接坐著等。')")
+    r = page.evaluate('[Game.state, Game.mistakes, !!Game.thought]')
+    check('不拿餐具：留在原地、有提示、不扣分', r == ['UTENSIL', 0, True], r)
+    page.evaluate("go('去架子拿筷子、湯匙和衛生紙。')")
+    page.evaluate("go('直接拿來用。')")
+    r = page.evaluate('[Game.state, Game.mistakes, !!Game.thought]')
+    check('不擦餐具：留在原地、有提示、不扣分', r == ['WIPE', 0, True], r)
+    page.evaluate("go('用衛生紙把筷子和湯匙擦一擦。')")
+    page.evaluate("go('把餐具直接放在桌上。')")
+    r = page.evaluate('[Game.state, Game.mistakes, !!Game.thought]')
+    check('不鋪衛生紙：留在原地、有提示、不扣分', r == ['TABLE', 0, True], r)
+    page.evaluate("go('鋪一張衛生紙，把餐具放在衛生紙上。')")
+    check('接著是拿調味料（多選）', page.evaluate("[Game.state, document.querySelectorAll('#options-area .opt.multi').length]") == ['SAUCE', 4])
+    page.evaluate("Game.handleChoice(Game.task.cond.map(c=>c.zh)); while(Game.state==='_TRANS')Game.handleChoice(0)")
+    check('調味拿完才端麵', page.evaluate('Game.state') == 'HANDOVER')
+    n = page.evaluate("document.querySelectorAll('#npc-dialogue .bowl figure.bf').length")
+    check('端上來的東西用小照片（Ami 的麵＋滷味＋你自己的麵＋滷味）', n >= 2 and page.evaluate("document.querySelectorAll('#npc-dialogue .bowl .be').length") == 0, n)
+    page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
+    r = summary(page); say = ami_end(page)
+    check('內用、調味拿對：好結局 100 分', r['good'] is True and r['score'] == 100, r)
+    check('結局：老闆說完謝謝，有一句場景旁白再換 Ami', '請慢用' in say and '麵端到桌上，Ami低頭看了看碗裡' in say and say.index('請慢用') < say.index('麵端到桌上') < say.index('Ami：'), say)
+    check('內用整局沒有程式錯誤', not errs, errs[:2]); ctx.close()
+
+    # 8b 內用調味拿錯（多拿、少拿）：壞結局、扣 10 分、Ami 說調味不對
+    for name, js in (('少拿', "Game.task.cond.length ? [] : ['胡椒粉']"), ('多拿', "[...new Set([...Game.task.cond.map(c=>c.zh), ...(Game.task.cond.length < 4 ? [CONDS.find(c=>!Game.task.cond.includes(c)).zh] : [])])]")):
+        ctx, page, errs = fresh('here'); to_check(page)
+        page.evaluate('ORC=>payTo(ORC,"SAUCE")', ORC)
+        page.evaluate(f"Game.handleChoice({js}); while(Game.state==='_TRANS')Game.handleChoice(0)")
+        page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
+        r = summary(page); say = ami_end(page)
+        check(f'內用調味{name}：壞結局、扣 10 分', r['good'] is False and r['m'] == 1 and r['score'] == 90, r)
+        check(f'內用調味{name}：Ami 說調味不對', '調味不對' in say, say); ctx.close()
+
+    # 8c 外帶（Ami 在家、你也外帶）：核對 → 問餐具 → 問辣椒油酸菜 → 付錢 → 等麵（沒有找 Ami、餐具那幾關）→ 回家
+    for ut_ok, sau_ok in ((True, True), (False, True), (True, False)):
+        ctx, page, errs = fresh('togo'); to_check(page)
+        st = page.evaluate('Game.state'); check('外帶：核對完先問餐具', st == 'TOGO_UT', st)
+        t = page.evaluate('[Game.task.needUt, Game.task.needSauce]')
+        ut = t[0] if ut_ok else not t[0]; sau = t[1] if sau_ok else not t[1]
+        page.evaluate("u=>go(u ? '要，謝謝。' : '不用，謝謝。')", ut)
+        check('外帶：接著問辣椒油酸菜', page.evaluate('Game.state') == 'TOGO_SAUCE')
+        page.evaluate("u=>go(u ? '要，麻煩你。' : '不用，謝謝。')", sau)
+        check('外帶：再來付錢', page.evaluate('Game.state') == 'PAY')
+        page.evaluate('ORC=>payTo(ORC,"HANDOVER")', ORC)
+        check('外帶：付完錢直接等麵（沒有找 Ami、拿餐具那些關）', page.evaluate('Game.state') == 'HANDOVER')
+        page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
+        r = summary(page); say = ami_end(page); good = ut_ok and sau_ok
+        check(f'外帶（餐具{"對" if ut_ok else "錯"}、辣椒油酸菜{"對" if sau_ok else "錯"}）：{"好" if good else "壞"}結局', r['good'] is good and r['m'] == (0 if good else 1) and r['score'] == (100 if good else 90), r)
+        if not ut_ok: check('外帶餐具錯：Ami 提到餐具', '餐具' in say or '筷子' in say, say)
+        if not sau_ok: check('外帶辣椒油酸菜錯：Ami 提到辣椒油', '辣椒油' in say, say)
+        if good: check('外帶結局旁白：提著麵回到家', '你提著麵回到家' in say, say)
+        check('外帶整局沒有程式錯誤', not errs, errs[:2]); ctx.close()
+
+    # 8d 搞錯內用外帶：Ami 在店裡你卻選外帶（還是會問餐具，但不算對錯）；Ami 在家你卻選內用（沒有餐具調味那幾關，直接端麵）
+    ctx, page, errs = fresh('here'); to_check(page, eat='togo', cat=False)
+    check('Ami 在店裡、你選外帶：照樣問餐具', page.evaluate('Game.state') == 'TOGO_UT')
+    page.evaluate("go('要，謝謝。'); go('不用，謝謝。')"); page.evaluate('ORC=>payTo(ORC,"HANDOVER")', ORC)
+    page.evaluate('setHO(null)'); page.evaluate('go(hoAns(false))'); r = summary(page)
+    check('Ami 在店裡、你選外帶：只扣內用外帶這一項（餐具問題不算）', r['m'] == 1 and r['diff'] == ['eat'], r); ctx.close()
+    ctx, page, errs = fresh('togo'); to_check(page, eat='here', cat=False)
+    page.evaluate('ORC=>payTo(ORC,"HANDOVER")', ORC)
+    check('Ami 在家、你選內用：付完錢直接端麵，沒有餐具調味關卡', page.evaluate('Game.state') == 'HANDOVER' and page.evaluate("Game.att.UTENSIL||0") == 0)
+    page.evaluate('setHO(null)'); page.evaluate('go(hoAns(false))'); r = summary(page)
+    check('Ami 在家、你選內用：只扣內用外帶這一項', r['m'] == 1 and r['diff'] == ['eat'], r); ctx.close()
+
+    # 8e Ami 的 LINE 有第二則（自己點、內用調味／外帶餐具）
+    ctx, page, errs = new_game(b)
+    t = page.evaluate("Game.amiLines().length"); check('Ami 傳兩則訊息', t == 2, t)
+    lines = page.evaluate("Game.amiLines().map(l=>l.zh)")
+    check('第二則有「自己也看看想吃什麼」', '自己也看看想吃什麼' in lines[1], lines)
+    h = page.evaluate("Game.listHTML(true).map(x=>x.zh).join('|')")
+    check('我的狀況列出自己也可以點一份', '你自己也可以點一份' in h, h); ctx.close()
+
+    # 8f 登入畫面說明
+    ctx, page, errs = new_game(b)
+    ctx.close(); ctx = b.new_context(); ctx.route('**/*', route); pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{PORT}/games/noodle/index.html'); pg.wait_for_timeout(400)
+    tx = pg.inner_text('#login-screen .flavor-text'); check('登入說明：你去麵店幫Ami買麵…要不要滷味', '你去麵店幫Ami買麵' in tx and '要不要滷味' in tx and '仔細看清楚' in tx, tx[:80]); ctx.close()
     b.close()
 
 print('\n失敗：', len(fails)); [print(' -', f) for f in fails]
