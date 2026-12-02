@@ -20,11 +20,12 @@ HELP = """() => {
   window.order = m => {
     go('走進麵店');
     go('我要' + SIZES[m.size].zh + '的' + NOODLES[m.noodle].zh + '。');
-    go(SPICY[m.spicy].opt);
-    go(m.scal ? '要蔥。' : '不要蔥。');
+    Game.sel = { spicy: SPICY[m.spicy], scal: m.scal }; go('確定');   // 辣、蔥：一關兩組按鈕
+    Game.sel = { noodle: NOODLES[3], size: 'l', spicy: SPICY[0], scal: false }; go('確定');   // 自己的一碗：不核對對錯，只加進總價
+    go('這樣就好了，謝謝。');
+    (m.extra || []).forEach(id => go(sidePick(SIDES.find(s => s.id === id))));   // 自己想吃的滷味（多夾，不算錯）
     m.sides.forEach(id => go(sidePick(SIDES.find(s => s.id === id))));
-    go(m.sides.length ? '夾好了' : '滷味不用，謝謝。');
-    go('我自己要大碗的牛肉麵。'); go('滷味不用，謝謝。');   // 自己的一碗：不核對對錯，只加進總價
+    go((m.sides.length || (m.extra || []).length) ? '夾好了' : '滷味不用，謝謝。');
     go(m.eat === 'here' ? '內用。' : '外帶。');
   };
   // 照 Ami 的訂單（正解）的內容
@@ -33,7 +34,7 @@ HELP = """() => {
   window.wrongOf = (p, k) => { const q = { ...p, sides: [...p.sides] };
     if (k === 'noodle') q.noodle = (p.noodle + 1) % 4; else if (k === 'size') q.size = p.size === 's' ? 'l' : 's';
     else if (k === 'spicy') q.spicy = (p.spicy + 1) % 3; else if (k === 'scal') q.scal = !p.scal;
-    else if (k === 'sides') q.sides = p.sides.includes('egg') ? ['pigear'] : ['egg']; else q.eat = p.eat === 'here' ? 'togo' : 'here';
+    else if (k === 'sides') q.sides = [SIDES.find(s => !p.sides.includes(s.id)).id]; else q.eat = p.eat === 'here' ? 'togo' : 'here';
     return q; };
   // 老闆複誦／端麵：不出錯（說的就是你點的）或指定這一項說錯
   window.setOC = (k) => { const t = Game.task; t.ocOwner = !!k; t.ocKind = k || 'noodle'; t.ocFlip = k ? flipOf(t.mine, k) : null; t.ocSaid = { ...cloneOrder(t.mine), ...(k ? { [k]: t.ocFlip } : {}) }; Game.render(); };
@@ -63,7 +64,11 @@ def summary(page):
 
 def run_case(b, name, wrong_keys, oc=None, ho=None, catch_oc=False, catch_ho=False):
     """wrong_keys：點錯的項目；oc／ho：老闆複誦／端麵說錯的項目；catch_*：玩家有沒有抓"""
-    ctx, page, errs = new_game(b)
+    need = 'sides' in wrong_keys or oc == 'sides' or ho == 'sides'   # 滷味只要有 Ami 要的就算對：要測「滷味錯」，Ami 一定要有點滷味
+    for _ in range(80):
+        ctx, page, errs = new_game(b)
+        if not need or page.evaluate('Game.task.truth.sides.length'): break
+        ctx.close()
     p = page.evaluate('truthPick()')
     for k in wrong_keys: p = page.evaluate('([p,k])=>wrongOf(p,k)', [p, k])
     page.evaluate('m=>order(m)', p)
@@ -154,12 +159,12 @@ with sync_playwright() as p:
     page.locator('.nz .sz button').nth(3).click(); page.wait_for_timeout(100)
     page.evaluate("while(Game.state==='_TRANS')Game.handleChoice(0)")
     m = page.evaluate("[Game.state, Game.task.mine.noodle.zh, Game.task.mine.size]")
-    check('點第二張卡的大碗＝選了第二種麵大碗，直接進辣度', m == ['SPICY', page.evaluate('NOODLES[1].zh'), 'l'], m)
-    page.evaluate("go(SPICY[0].opt); go('不要蔥。')")
+    check('點第二張卡的大碗＝選了第二種麵大碗，直接進辣蔥那一關', m == ['SPSC', page.evaluate('NOODLES[1].zh'), 'l'], m)
+    page.evaluate("Game.sel = { spicy: SPICY[0], scal: false }; go('確定'); Game.sel = { noodle: NOODLES[0], size: 's', spicy: SPICY[0], scal: false }; go('確定'); go('這樣就好了，謝謝。')")
     for i in range(6): page.evaluate("go(sidePick(SIDES[0]))")
     t = page.evaluate("[Game.tray.length, Game.lastAct && Game.lastAct.zh]")
     check('盤子最多放四樣，第五次出現「裝滿了」', t == [4, '盤子裝滿了，放不下了。'], t)
-    page.evaluate("go('夾好了'); go('我自己要小碗的乾麵。'); go('滷味不用，謝謝。'); go('內用。')")
+    page.evaluate("go('夾好了'); go('內用。')")
     sd = page.evaluate("[sideNamesC(Game.task.mine.sides,'zh'), sideNamesC(Game.task.mine.sides,'es')]")
     check('同一種夾四次：念「四顆滷蛋」', sd[0] == '四顆滷蛋' and sd[1] == '4 × huevo estofado', sd)
     ok = page.evaluate("(()=>{Game.settle(Game.task.mine);return Game.task.extra.price>0&&Game.task.total===priceOf(Game.task.mine)})()")
@@ -190,7 +195,7 @@ with sync_playwright() as p:
     tp = page.evaluate('[Game.task.total, priceOf(Game.task.truth) - ownPrice() + ownPrice()]')
     page.evaluate('ORC=>payTo(ORC,"FIND")', ORC)
     check('內用：付完錢才進去找 Ami', page.evaluate('Game.state') == 'FIND', page.evaluate('Game.state'))
-    tot = page.evaluate('[Game.task.total, Game.task.mine.noodle[Game.task.mine.size] + sum(Game.task.mine.sides.map(s=>s.p)) + Game.task.own.noodle[Game.task.own.size] + sum(Game.task.own.sides.map(s=>s.p))]')
+    tot = page.evaluate('[Game.task.total, Game.task.mine.noodle[Game.task.mine.size] + sum(Game.task.mine.sides.map(s=>s.p)) + Game.task.own.noodle[Game.task.own.size]]')
     check('總價包含自己那碗', tot[0] == tot[1], tot)
     page.evaluate("go('走過去坐下。')")
     page.evaluate("go('什麼都不拿，直接坐著等。')")
@@ -209,7 +214,7 @@ with sync_playwright() as p:
     page.evaluate("Game.handleChoice(Game.task.cond.map(c=>c.zh)); while(Game.state==='_TRANS')Game.handleChoice(0)")
     check('調味拿完才端麵', page.evaluate('Game.state') == 'HANDOVER')
     n = page.evaluate("document.querySelectorAll('#npc-dialogue .bowl figure.bf').length")
-    check('端上來的東西用小照片（Ami 的麵＋滷味＋你自己的麵＋滷味）', n >= 2 and page.evaluate("document.querySelectorAll('#npc-dialogue .bowl .be').length") == 0, n)
+    check('端上來的東西用小照片（Ami 的麵、你自己的麵、滷味）', n >= 2 and page.evaluate("document.querySelectorAll('#npc-dialogue .bowl .be').length") == 0, n)
     page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
     r = summary(page); say = ami_end(page)
     check('內用、調味拿對：好結局 100 分', r['good'] is True and r['score'] == 100, r)
@@ -262,9 +267,9 @@ with sync_playwright() as p:
     ctx, page, errs = new_game(b)
     t = page.evaluate("Game.amiLines().length"); check('Ami 傳兩則訊息', t == 2, t)
     lines = page.evaluate("Game.amiLines().map(l=>l.zh)")
-    check('第二則有「自己也看看想吃什麼」', '自己也看看想吃什麼' in lines[1], lines)
+    check('第二則有「你看你想吃什麼自己點」', '你看你想吃什麼自己點' in lines[1], lines)
     h = page.evaluate("Game.listHTML(true).map(x=>x.zh).join('|')")
-    check('我的狀況列出自己也可以點一份', '你自己也可以點一份' in h, h); ctx.close()
+    check('我的狀況列出自己也可以點', '你想吃什麼，自己也可以點' in h, h); ctx.close()
 
     # 8f 登入畫面說明
     ctx, page, errs = new_game(b)
