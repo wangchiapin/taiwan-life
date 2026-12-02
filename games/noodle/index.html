@@ -83,6 +83,13 @@
   .bimg.sm img { border-radius: 4px; }
   .bun .nm { display: block; font-weight: 700; font-size: 16px; }
   .bun .pr { display: block; color: var(--red-dark); font-weight: 700; }
+  .nz { background: #fffaf0; border: 1px solid var(--line); border-bottom: 5px solid #ecd0a8; border-radius: 10px; padding: 8px 6px 6px; text-align: center; font-size: 14px; line-height: 1.5; }
+  .nz .e { display: block; }
+  .nz .nm { display: block; font-weight: 700; font-size: 16px; }
+  .nz .sz { display: flex; gap: 6px; margin-top: 6px; }
+  .nz .sz button { flex: 1; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--red-dark); background: #fff; border: 2px solid #d9b98a; border-radius: 8px; padding: 4px 2px 5px; cursor: pointer; }
+  .nz .sz button:active { transform: translateY(1px); }
+  @media (hover: hover) { .nz .sz button:hover { background: #f9e2b8; border-color: var(--red); } }
   .tray { margin: 8px 0 12px; border-radius: 10px; background: #e9d7bd; padding: 10px 14px; box-shadow: inset 0 0 0 3px #c9a878; font-size: 16px; line-height: 1.9; }
   .tray .th { font-weight: 700; font-size: 14px; color: var(--red-dark); }
   .tray .th small { font-weight: 400; color: var(--muted); margin-left: 8px; font-size: 12px; }
@@ -234,7 +241,7 @@ pinyinPro.customPinyin({
   '來喔': 'lái ō', '看看': 'kàn kan', '再看看': 'zài kàn kan',
   '便宜': 'pián yi', '划算': 'huá suàn', '洗手間': 'xǐ shǒu jiān', '廁所': 'cè suǒ', '殺價': 'shā jià', '雞排': 'jī pái',
   '價錢': 'jià qián', '衣服': 'yī fu', '尺寸': 'chǐ cùn', '喜歡': 'xǐ huān', '漂亮': 'piào liang', '可愛': 'kě ài',
-  '三個': 'sān ge', '每個': 'měi ge', '還剩': 'hái shèng', '欸': 'èi', '訊息': 'xùn xí',
+  '三個': 'sān ge', '每個': 'měi ge', '還剩': 'hái shèng', '欸': 'èi', '訊息': 'xùn xí', '佔到': 'zhàn dào',
   '衣服和': 'yī fu hàn', '你和': 'nǐ hàn', '同事': 'tóng shì', '朋友': 'péng yǒu', '清單': 'qīng dān', '會合': 'huì hé', '晚餐': 'wǎn cān', '辛苦': 'xīn kǔ'
 });
 pinyinPro.customPinyin({
@@ -267,32 +274,31 @@ const billFor = n => n <= 100 ? 100 : n <= 200 ? 200 : n <= 500 ? 500 : 1000;   
    每一關的單字（中文、西文、英文；拼音自動產生）
 ══════════════════════════════════════ */
 const VOCAB = {
-  START: [['麵店', 'fonda de fideos', 'noodle shop'], ['乾麵', 'fideos secos (con salsa)', 'dry noodles'], ['湯麵', 'fideos en caldo', 'noodle soup'], ['牛肉麵', 'fideos con carne de res', 'beef noodle soup'], ['滷味', 'comida estofada', 'braised snacks'], ['夾', 'tomar con pinzas', 'pick up with tongs'], ['內用', 'para comer ahí', 'for here'], ['外帶', 'para llevar', 'to go']],
+  START: [['麵店', 'fonda de fideos', 'noodle shop'], ['乾麵', 'fideos secos (con salsa)', 'dry noodles'], ['湯麵', 'fideos en caldo', 'noodle soup'], ['牛肉麵', 'fideos con carne de res', 'beef noodle soup'], ['滷味', 'comida estofada', 'braised snacks'], ['夾', 'tomar con pinzas', 'pick up with tongs'], ['位子', 'asiento', 'seat'], ['內用', 'para comer ahí', 'for here'], ['外帶', 'para llevar', 'to go']],
   NOODLE: [['歡迎光臨', 'bienvenido(a)', 'welcome'], ['乾麵', 'fideos secos (con salsa)', 'dry noodles'], ['湯麵', 'fideos en caldo', 'noodle soup'], ['餛飩麵', 'fideos con wontons', 'wonton noodles'], ['牛肉麵', 'fideos con carne de res', 'beef noodle soup'], ['大碗', 'tazón grande', 'large bowl'], ['小碗', 'tazón pequeño', 'small bowl']],
-  SIZE: [['大碗', 'tazón grande', 'large bowl'], ['小碗', 'tazón pequeño', 'small bowl'], ['還是', 'o (en preguntas)', 'or (in questions)']],
   SPICY: [['辣', 'picante', 'spicy'], ['不辣', 'nada picante', 'not spicy'], ['小辣', 'poco picante', 'a little spicy'], ['大辣', 'muy picante', 'very spicy']],
   SCAL: [['蔥', 'cebollín', 'scallion'], ['要', 'querer, sí', 'want, yes'], ['不要', 'no querer, no', "don't want, no"]],
   SIDE: [['滷味', 'comida estofada', 'braised snacks'], ['滷蛋', 'huevo estofado', 'braised egg'], ['豆干', 'tofu seco', 'dried tofu'], ['海帶', 'alga estofada', 'braised seaweed'], ['百頁豆腐', 'tofu prensado', 'pressed tofu'], ['米血', 'pastel de arroz con sangre', 'pig blood rice cake'], ['豬耳朵', 'oreja de cerdo', 'pig ear'], ['盤子', 'plato', 'plate'], ['夾', 'tomar con pinzas', 'pick up with tongs'], ['放回去', 'devolver a su sitio', 'put back'], ['合計', 'total', 'total']],
-  EAT: [['內用', 'para comer ahí', 'for here'], ['外帶', 'para llevar', 'to go'], ['位子', 'asiento', 'seat']],
+  EAT: [['內用', 'para comer ahí', 'for here'], ['外帶', 'para llevar', 'to go']],
   ORDER_CHECK: [['複誦', 'repetir el pedido', 'repeat the order'], ['對嗎', '¿es correcto?', 'is that right?'], ['我要的是', 'lo que quiero es', 'what I want is'], ['不好意思', 'disculpe', 'excuse me']],
   HANDOVER: [['端來', 'traer (a la mesa)', 'bring over'], ['重做', 'volver a hacer', 'remake'], ['不好意思', 'disculpe', 'excuse me']],
   PAY: [['一共', 'en total', 'in total'], ['算錯', 'calcular mal', 'miscalculate'], ['應該', 'debería', 'should'], ['價目表', 'lista de precios', 'price list'], ['零錢', 'monedas, cambio suelto', 'small change']],
   PAY_FIX: [['夠', 'alcanzar, ser suficiente', 'be enough'], ['當場', 'en el momento', 'on the spot'], ['下次再付', 'pagar la próxima vez', 'pay next time']],
   CHANGE: [['找錢', 'dar el cambio', 'give change'], ['找錯', 'dar mal el cambio', 'give wrong change'], ['應該找', 'debería darme de cambio', 'should give back']],
-  END: [['涼', 'frío', 'cold'], ['泡爛', 'pasarse de cocido', 'get soggy'], ['下次', 'la próxima vez', 'next time'], ['請慢用', 'buen provecho', 'enjoy']],
+  END: [['涼', 'frío', 'cold'], ['下次', 'la próxima vez', 'next time'], ['請慢用', 'buen provecho', 'enjoy'], ['下次再來', 'vuelva pronto', 'come again'], ['忘記', 'olvidar', 'forget'], ['確認', 'confirmar', 'double-check']],
   RESULT: [['分數', 'puntos', 'score'], ['錯誤', 'error', 'mistake'], ['扣分', 'restar puntos', 'lose points']]
 };
 
 /* 關卡名稱（錯誤紀錄用） */
 const STAGE = (() => {
   const o = ['點餐', 'pedir', 'ordering'];
-  return { NOODLE: o, SIZE: o, SPICY: ['辣不辣', 'picante o no', 'spice level'], SCAL: ['蔥', 'cebollín', 'scallions'], SIDE: ['滷味', 'estofados', 'braised snacks'], EAT: ['內用外帶', 'aquí o para llevar', 'for here or to go'],
-    ORDER_CHECK: ['核對點的餐', 'revisar el pedido', 'checking the order'], HANDOVER: ['核對麵', 'revisar los fideos', 'checking the bowl'], PAY: ['付錢', 'pagar', 'paying'], PAY_FIX: ['付錢', 'pagar', 'paying'], CHANGE: ['找錢', 'el cambio', 'the change'] };
+  return { NOODLE: o, SPICY: ['辣不辣', 'picante o no', 'spice level'], SCAL: ['蔥', 'cebollín', 'scallions'], SIDE: ['滷味', 'estofados', 'braised snacks'], EAT: ['內用外帶', 'aquí o para llevar', 'for here or to go'],
+    ORDER_CHECK: ['核對點的餐', 'revisar el pedido', 'checking the order'], HANDOVER: ['核對麵', 'revisar los fideos', 'checking the bowl'], PAY: ['付錢', 'pagar', 'paying'], PAY_FIX: ['付錢', 'pagar', 'paying'], CHANGE: ['找錢', 'el cambio', 'the change'], END: ['對照Ami的要求', 'comparar con lo que pidió Ami', "checking against Ami's order"] };
 })();
 
 /* 過場按鈕上的情境句：key 是下一關 */
 const NEXT_LABEL = {
-  NOODLE: '走到櫃台', SIZE: '回答老闆', SPICY: '回答老闆', SCAL: '回答老闆', SIDE: '去夾滷味', EAT: '繼續點', ORDER_CHECK: '聽老闆確認', HANDOVER: '等麵上桌', PAY: '付錢', PAY_FIX: '聽老闆重算', CHANGE: '等找錢', END: '拿麵'
+  NOODLE: '走到櫃台', SPICY: '回答老闆', SCAL: '回答老闆', SIDE: '去夾滷味', EAT: '繼續點', ORDER_CHECK: '聽老闆確認', HANDOVER: '等麵上桌', PAY: '付錢', PAY_FIX: '聽老闆重算', CHANGE: '等找錢', END: '拿麵'
 };
 
 /* ══════════════════════════════════════
@@ -327,18 +333,53 @@ const foodImg = (it, cls) => `<span class="bimg ${cls || ''}"><img src="images/i
 const sidePick = s => `加${s.m}${s.zh}。`;
 /* 「兩塊豆干」這種說法（錯誤紀錄用） */
 const sideCount = (s, n) => (n === 2 ? '兩' : zhNum(n)) + s.m.slice(1) + s.zh;
+/* 滷味清單（同一種夾兩次要說「兩顆滷蛋」） */
+const sideNamesC = (v, l) => [...new Set(v.map(s => s.id))].map(id => { const s = SIDES.find(x => x.id === id), n = v.filter(x => x.id === id).length; return n > 1 ? (l === 'zh' ? sideCount(s, n) : `${n} × ${s[l]}`) : s[l]; }).join(l === 'zh' ? '、' : ', ');
+const SIDE_MAX = 4;   // 盤子最多放四樣（這樣老闆多算的那一項，一定找得到「你沒點的滷味」）
+/* 「點的」跟「Ami 要的」比：逐項看一樣不一樣（點餐時不當場說，最後才比） */
+const keyOk = (k, a, b) => k === 'noodle' ? a.id === b.id : k === 'spicy' ? a.zh === b.zh : k === 'sides' ? a.map(s => s.id).sort().join() === b.map(s => s.id).sort().join() : a === b;
+const diffOf = (a, b) => KEYS.filter(k => !keyOk(k, a[k], b[k]));
+const cloneOrder = o => ({ ...o, sides: [...o.sides] });
+const priceOf = o => o.noodle[o.size] + sum(o.sides.map(s => s.p));
+/* 比對時念出每一項（句子裡用，不含內用外帶） */
+const ZP = (k, v) => k === 'noodle' ? v.zh : k === 'size' ? SIZES[v].zh : k === 'spicy' ? v.zh : k === 'scal' ? (v ? '有蔥' : '沒有蔥') : (v.length ? sideNamesC(v, 'zh') : '沒有滷味');
 
 /* 老闆複誦（ORDER_CHECK）與麵端上來（HANDOVER）：一次只會錯一項。
    noodle：麵種；size：大小碗；spicy：辣度；scal：蔥；sides：滷味；eat：內用外帶 */
 const OC = {
-  zh: (k, v) => k === 'noodle' ? v.zh : k === 'size' ? SIZES[v].zh : k === 'spicy' ? v.say : k === 'scal' ? (v ? '要蔥' : '不要蔥') : k === 'sides' ? (v.length ? '加' + sideNames(v, 'zh') : '滷味不用') : EATS[v].zh,
-  es: (k, v) => k === 'noodle' ? v.es : k === 'size' ? SIZES[v].es : k === 'spicy' ? v.es : k === 'scal' ? (v ? 'con cebollín' : 'sin cebollín') : k === 'sides' ? (v.length ? 'con ' + sideNames(v, 'es') : 'sin estofados') : EATS[v].es,
-  en: (k, v) => k === 'noodle' ? v.en : k === 'size' ? SIZES[v].en : k === 'spicy' ? v.en : k === 'scal' ? (v ? 'with scallions' : 'no scallions') : k === 'sides' ? (v.length ? 'with ' + sideNames(v, 'en') : 'no braised snacks') : EATS[v].en,
-  fix: (k, v) => k === 'noodle' ? `不好意思，我要的是${v.zh}。` : k === 'size' ? `不好意思，我要${SIZES[v].zh}。` : k === 'spicy' ? v.fix : k === 'scal' ? (v ? '不好意思，我要加蔥。' : '不好意思，我不要蔥。') : k === 'sides' ? (v.length ? `不好意思，我要加${sideNames(v, 'zh')}。` : '不好意思，滷味不用。') : `不好意思，我要${EATS[v].zh}。`,
+  zh: (k, v) => k === 'noodle' ? v.zh : k === 'size' ? SIZES[v].zh : k === 'spicy' ? v.say : k === 'scal' ? (v ? '要蔥' : '不要蔥') : k === 'sides' ? (v.length ? '加' + sideNamesC(v, 'zh') : '滷味不用') : EATS[v].zh,
+  es: (k, v) => k === 'noodle' ? v.es : k === 'size' ? SIZES[v].es : k === 'spicy' ? v.es : k === 'scal' ? (v ? 'con cebollín' : 'sin cebollín') : k === 'sides' ? (v.length ? 'con ' + sideNamesC(v, 'es') : 'sin estofados') : EATS[v].es,
+  en: (k, v) => k === 'noodle' ? v.en : k === 'size' ? SIZES[v].en : k === 'spicy' ? v.en : k === 'scal' ? (v ? 'with scallions' : 'no scallions') : k === 'sides' ? (v.length ? 'with ' + sideNamesC(v, 'en') : 'no braised snacks') : EATS[v].en,
+  fix: (k, v) => k === 'noodle' ? `不好意思，我要的是${v.zh}。` : k === 'size' ? `不好意思，我要${SIZES[v].zh}。` : k === 'spicy' ? v.fix : k === 'scal' ? (v ? '不好意思，我要加蔥。' : '不好意思，我不要蔥。') : k === 'sides' ? (v.length ? `不好意思，我要加${sideNamesC(v, 'zh')}。` : '不好意思，滷味不用。') : `不好意思，我要${EATS[v].zh}。`,
+  fixMulti: (d, T) => d.length === 1 ? OC.fix(d[0], T[d[0]]) : `不好意思，我要的是${d.map(k => OC.zh(k, T[k])).join('，')}。`,
   full: (o, f) => KEYS.map(k => OC[f](k, o[k])).join(f === 'zh' ? '，' : ', ')
 };
 const flipOf = (t, k) => k === 'noodle' ? pick(NOODLES.filter(n => n !== t.noodle)) : k === 'size' ? (t.size === 'l' ? 's' : 'l') : k === 'spicy' ? pick(SPICY.filter(s => s !== t.spicy)) :
   k === 'scal' ? !t.scal : k === 'sides' ? (t.sides.length ? [pick(SIDES.filter(s => !t.sides.includes(s))), ...t.sides.slice(1)] : [pick(SIDES)]) : (t.eat === 'here' ? 'togo' : 'here');
+
+/* 複誦、端麵這兩關：有不對時，抓得到才更正；沒抓到也往下走，不說對錯，最後 Ami 拿到麵才知道。
+   （付錢、找錢不一樣：算錯當場就要講，用共用的 payStates） */
+function checkLater(G, o) {
+  const t = G.task, T = t.truth;
+  const fix = () => diffOf(o.said(), T).length ? OC.fixMulti(diffOf(o.said(), T), T) : OC.fix(o.kind(), o.flipT());
+  return {
+    place: o.place, html: o.html, dialogue: o.dialogue,
+    options: () => rotOf(t, [o.ok, fix(), o.rude]),
+    next: c => {
+      const wrong = diffOf(o.said(), T).length > 0;
+      if (c === o.rude) { G.addMistake(POLITE); return; }
+      if (c === fix()) {
+        if (!wrong) { G.addMistake(o.whyRight()); return; }           // 對方其實沒錯，你卻說他錯
+        t.mine = cloneOrder(T); if (o.fixed) o.fixed();                  // 抓到了：重做成正確的
+        if (G.att[o.key] === 1) G.good(...o.goodWrong);
+        G.thought = o.apology(); o.go(); return;
+      }
+      if (wrong) { o.miss(); o.go(); return; }                         // 沒抓到：先記下來，最後才知道
+      if (G.att[o.key] === 1) G.good(...o.goodOk);
+      if (o.miss) o.miss(); o.go();
+    }
+  };
+}
 
 /* ══════════════════════════════════════
    任務提示：只列出 NPC 交代過的原話；不扣分，結果頁顯示看了幾次
@@ -379,7 +420,7 @@ const Game = defineGame({
   },
 
   IMAGES: {
-    START: ['images/start.jpg', '🍜'], NOODLE: ['images/shop.jpg', '🍜'], SIZE: ['images/shop.jpg', '🍜'], SPICY: ['images/shop.jpg', '🌶️'], SCAL: ['images/shop.jpg', '🌿'],
+    START: ['images/start.jpg', '🍜'], NOODLE: ['images/shop.jpg', '🍜'], SPICY: ['images/shop.jpg', '🌶️'], SCAL: ['images/shop.jpg', '🌿'],
     SIDE: ['images/side.jpg', '🥚'], EAT: ['images/shop.jpg', '🍜'], ORDER_CHECK: ['images/shop.jpg', '🍜'], HANDOVER: ['images/bowl.jpg', '🍜'],
     PAY: ['images/pay.jpg', '💵'], PAY_FIX: ['images/pay.jpg', '💵'], CHANGE: ['images/pay.jpg', '💵'],
     END: ['images/end_good.jpg', '🎉'], RESULT: ['images/result.jpg', '📊']
@@ -391,29 +432,37 @@ const Game = defineGame({
     const noodle = pick(NOODLES), size = pick(['l', 's']), spicy = pick(SPICY), scal = Math.random() < 0.5;
     const sides = shuffle(SIDES).slice(0, pick([0, 1, 2, 2])), eat = pick(['here', 'togo']);
     const t = this.task = { noodle, size, spicy, scal, sides, eat, rot: Math.floor(Math.random() * 3) };
-    const total = noodle[size] + sum(sides.map(s => s.p));
-    initPay(t, total, SIDES.filter(s => !sides.includes(s)).map(s => ({ zh: s.zh, es: s.es, en: s.en, price: s.p })));
-    const truth = { noodle, size, spicy, scal, sides, eat };
-    t.truth = truth;
-    /* 老闆複誦：45% 機率有一項說錯 */
-    t.ocWrong = Math.random() < 0.45; t.ocKind = pick(KEYS); t.ocFlip = flipOf(t, t.ocKind);
-    t.ocSaid = { ...truth, ...(t.ocWrong ? { [t.ocKind]: t.ocFlip } : {}) };
-    /* 麵端上來：45% 機率有一項不對（內用外帶不會出現在麵上） */
-    t.hoWrong = Math.random() < 0.45; t.hoKind = pick(['noodle', 'size', 'spicy', 'scal', 'sides']); t.hoFlip = flipOf(t, t.hoKind);
-    t.hoGot = { ...truth, ...(t.hoWrong ? { [t.hoKind]: t.hoFlip } : {}) };
-    this.tray = []; this.lastAct = null; this.sideWrong = false;
+    t.truth = { noodle, size, spicy, scal, sides, eat };   // Ami 要的
+    t.mine = {};      // 玩家實際點的（點餐時只記下來，不當場說對錯）
+    t.bowl = null;    // 最後拿到的那碗
+    this.settle(t.truth);   // 先算一份價錢，讓付錢的欄位一開始就有值；真正的價錢在麵端上來之後，依點的內容重算
+    this.tray = []; this.lastAct = null;
+  },
+  /* 依「實際點的內容」算價錢；老闆多算時，多算的是「沒點的滷味」 */
+  settle(o) { initPay(this.task, priceOf(o), SIDES.filter(s => !o.sides.includes(s)).map(s => ({ zh: s.zh, es: s.es, en: s.en, price: s.p }))); },
+  /* 老闆複誦：說的是「你剛點的」，45% 機率有一項說錯 */
+  prepOC() {
+    const t = this.task, m = t.mine;
+    t.ocOwner = Math.random() < 0.45; t.ocKind = pick(KEYS); t.ocFlip = flipOf(m, t.ocKind); t.ocFlipT = flipOf(t.truth, t.ocKind);
+    t.ocSaid = { ...cloneOrder(m), ...(t.ocOwner ? { [t.ocKind]: t.ocFlip } : {}) };
+  },
+  /* 麵端上來：做的是複誦的內容，45% 機率又有一項不對（內用外帶不會出現在麵上） */
+  prepHO() {
+    const t = this.task, m = t.mine;
+    t.hoOwner = Math.random() < 0.45; t.hoKind = pick(['noodle', 'size', 'spicy', 'scal', 'sides']); t.hoFlip = flipOf(m, t.hoKind); t.hoFlipT = flipOf(t.truth, t.hoKind);
+    t.hoGot = { ...cloneOrder(m), ...(t.hoOwner ? { [t.hoKind]: t.hoFlip } : {}) };
   },
 
   amiLines() {
     const N = this.N, t = this.task, here = t.eat === 'here', sz = SIZES[t.size], sp = t.spicy, has = t.sides.length;
     return [
-      L(`Ami：${N}，${here ? '我在麵店裡面找到位子了' : '我在家等你'}！幫我點${sz.zh}的${t.noodle.zh}，${sp.opt.slice(0, -1)}、${t.scal ? '要加蔥' : '不要蔥'}，${has ? '滷味幫我夾' + t.sides.map(s => s.zh).join('和') : '滷味不用'}，${here ? '我們在這裡吃。' : '我要外帶，帶回家吃。'}`,
-        `¡${N}, ${here ? 'ya encontré mesa dentro de la fonda' : 'te espero en casa'}! Pídeme ${t.noodle.es}, ${sz.es}, ${sp.es} y ${t.scal ? 'con' : 'sin'} cebollín. ${has ? 'De los estofados, sírveme ' + t.sides.map(s => s.es).join(' y ') : 'No quiero estofados'}. ${here ? 'Comemos aquí.' : 'Lo quiero para llevar; lo comeré en casa.'}`,
-        `${N}, ${here ? "I've found a seat in the noodle shop" : "I'm waiting at home"}! Order me ${t.noodle.en}, ${sz.en}, ${sp.en}, ${t.scal ? 'with' : 'no'} scallions. ${has ? 'From the braised snacks, get me ' + t.sides.map(s => s.en).join(' and ') : 'No braised snacks'}. ${here ? "We'll eat here." : "I want it to go — I'll eat at home."}`)
+      L(`Ami：${N}，${here ? '我在店裡面佔到位子了' : '我在家等你'}！幫我點${sz.zh}的${t.noodle.zh}，${sp.opt.slice(0, -1)}、${t.scal ? '要加蔥' : '不要蔥'}，${has ? '滷味幫我夾' + t.sides.map(s => s.zh).join('和') : '滷味不用'}。`,
+        `¡${N}, ${here ? 'ya encontré mesa dentro de la fonda' : 'te espero en casa'}! Pídeme ${t.noodle.es}, ${sz.es}, ${sp.es} y ${t.scal ? 'con' : 'sin'} cebollín. ${has ? 'De los estofados, sírveme ' + t.sides.map(s => s.es).join(' y ') : 'No quiero estofados'}.`,
+        `${N}, ${here ? "I've found a seat in the noodle shop" : "I'm waiting at home"}! Order me ${t.noodle.en}, ${sz.en}, ${sp.en}, ${t.scal ? 'with' : 'no'} scallions. ${has ? 'From the braised snacks, get me ' + t.sides.map(s => s.en).join(' and ') : 'No braised snacks'}.`)
     ];
   },
   hintSections() {
-    const ORDER = ['START', 'NOODLE', 'SIZE', 'SPICY', 'SCAL', 'SIDE', 'EAT', 'ORDER_CHECK', 'HANDOVER', 'PAY', 'PAY_FIX', 'CHANGE', 'END', 'RESULT'];
+    const ORDER = ['START', 'NOODLE', 'SPICY', 'SCAL', 'SIDE', 'EAT', 'ORDER_CHECK', 'HANDOVER', 'PAY', 'PAY_FIX', 'CHANGE', 'END', 'RESULT'];
     const at = s => ORDER.indexOf(this.st0) >= ORDER.indexOf(s);
     const out = [{ title: 'Ami 的 LINE 訊息', lines: this.amiLines() }];
     if (at('PAY_FIX')) out.push({ title: '老闆說的話', lines: [L(`老闆：一共是${zhNum(this.task.total)}元。`, `Son ${esM(this.task.total)} en total.`, `${enM(this.task.total)} in total.`)] });
@@ -437,10 +486,11 @@ const Game = defineGame({
     const tr1 = `<button class="tr-btn" data-tr="${this._tr.length - 1}" aria-label="翻譯 Traducir">${TR_ICON}</button>`;
     return `<div class="list"><div class="t">${r('我的狀況')}<span class="grow"></span>${sp1}${tr1}</div>` + rows.map(x => `<div>• ${r(x.zh)}</div>`).join('') + '</div>';
   },
-  /* 點麵：四張照片卡，點一張就是「我要○○麵。」 */
+  /* 點麵：四張照片卡，卡片下面直接選小碗或大碗，點一下就是「我要大碗的○○麵。」 */
   noodleHTML() {
     const r = s => this.ruby(s);
-    return `<div class="picks"><div class="shelf">${NOODLES.map(n => `<button type="button" class="bun" data-choice="我要${n.zh}。"><span class="e">${foodImg(n)}</span><span class="nm">${r(n.zh)}</span><span class="pr">${r('小碗')} ${n.s}${r('元')}</span><span class="pr">${r('大碗')} ${n.l}${r('元')}</span></button>`).join('')}</div></div>`;
+    const btn = (n, z) => `<button type="button" data-choice="我要${SIZES[z].zh}的${n.zh}。">${r(SIZES[z].zh)}<br>${n[z]}${r('元')}</button>`;
+    return `<div class="picks"><div class="shelf">${NOODLES.map(n => `<div class="nz"><span class="e">${foodImg(n)}</span><span class="nm">${r(n.zh)}</span><div class="sz">${btn(n, 's')}${btn(n, 'l')}</div></div>`).join('')}</div></div>`;
   },
   /* 夾滷味：照片卡 + 盤子（累計金額） */
   sideHTML() {
@@ -483,7 +533,7 @@ const Game = defineGame({
   /* 端上來的麵：用小標籤看這碗有什麼 */
   bowlHTML(o) {
     const r = s => this.ruby(s);
-    const chips = [OC.zh('noodle', o.noodle), OC.zh('size', o.size), o.spicy.zh === '不辣' ? '不辣' : '🌶 ' + o.spicy.zh, o.scal ? '🌿 有蔥' : '沒有蔥', o.sides.length ? sideNames(o.sides, 'zh') : '沒有滷味'];
+    const chips = [OC.zh('noodle', o.noodle), OC.zh('size', o.size), o.spicy.zh === '不辣' ? '不辣' : '🌶 ' + o.spicy.zh, o.scal ? '🌿 有蔥' : '沒有蔥', o.sides.length ? sideNamesC(o.sides, 'zh') : '沒有滷味'];
     return `<div class="bowl"><div class="be">🍜</div><div class="bc">${chips.map(c => `<span>${r(c)}</span>`).join('')}</div></div>`;
   },
 
@@ -491,7 +541,6 @@ const Game = defineGame({
   getConfig() {
     const N = this.N, t = this.task, T = t.truth;
     const staff = (zh, es, en) => L(`老闆：${zh}`, es, en);
-    const goodFirst = (key, zh, es, en) => { if (Game.att[key] === 1) Game.good(zh, es, en); };
     const pair = o => t.rot % 2 ? [o[1], o[0]] : o;
     const pays = payStates(Game, {
       who: '老闆', place: 'shop', html: () => Game.menuHTML(),
@@ -518,21 +567,12 @@ const Game = defineGame({
         place: 'shop',
         html: () => Game.noodleHTML(), mount: box => Game.mountPicks(box),
         dialogue: () => [staff('歡迎光臨！請問要吃什麼？', '¡Bienvenido(a)! ¿Qué desea comer?', 'Welcome! What would you like to eat?')],
-        options: [],     // 直接點照片
+        options: [],     // 直接點照片卡上的小碗／大碗
         next: c => {
-          if (c !== `我要${t.noodle.zh}。`) { Game.addMistake(M(`Ami要的是${t.noodle.zh}。`, `Ami quiere ${t.noodle.es}.`, `Ami wants ${t.noodle.en}.`)); return; }
-          goodFirst('NOODLE', '你記得Ami說的話，真棒！', '¡Recordaste lo que dijo Ami, genial!', 'You remembered what Ami said — great!');
+          const hit = NOODLES.flatMap(n => ['s', 'l'].map(z => ({ n, z }))).find(x => c === `我要${SIZES[x.z].zh}的${x.n.zh}。`);
+          if (!hit) return;
+          t.mine.noodle = hit.n; t.mine.size = hit.z;   // 只記下來，不說對錯（最後 Ami 拿到麵才知道）
           Game.thought = [staff('好的。', 'Muy bien.', 'Okay.')];
-          Game.state = 'SIZE';
-        }
-      },
-      SIZE: {
-        place: 'shop',
-        dialogue: () => [staff('大碗還是小碗？', '¿Tazón grande o pequeño?', 'Large bowl or small bowl?')],
-        options: () => pair(['大碗。', '小碗。']),
-        next: c => {
-          if (c !== `${SIZES[t.size].zh}。`) { Game.addMistake(M(`Ami要${SIZES[t.size].zh}。`, `Ami lo quiere en ${SIZES[t.size].es}.`, `Ami wants ${SIZES[t.size].en}.`)); return; }
-          goodFirst('SIZE', '沒錯！大碗、小碗，價錢不一樣。', '¡Exacto! El tazón grande y el pequeño cuestan distinto.', 'Right! Large and small bowls are priced differently.');
           Game.state = 'SPICY';
         }
       },
@@ -540,24 +580,16 @@ const Game = defineGame({
         place: 'shop',
         dialogue: () => [staff('要辣嗎？', '¿Lo quiere picante?', 'Would you like it spicy?')],
         options: () => rotOf(t, SPICY.map(s => s.opt)),
-        next: c => {
-          if (c !== t.spicy.opt) { Game.addMistake(M(`Ami的辣度是「${t.spicy.zh}」。`, `Ami lo pidió «${t.spicy.es}».`, `Ami asked for it "${t.spicy.en}".`)); return; }
-          goodFirst('SPICY', '很好！辣度要照Ami說的。', '¡Muy bien! El nivel de picante es el que dijo Ami.', 'Good! The spice level is what Ami said.');
-          Game.state = 'SCAL';
-        }
+        next: c => { t.mine.spicy = SPICY.find(s => s.opt === c); Game.state = 'SCAL'; }
       },
       SCAL: {
         place: 'shop',
         dialogue: () => [staff('要加蔥嗎？', '¿Le pongo cebollín?', 'Do you want scallions?')],
         options: () => pair(['要蔥。', '不要蔥。']),
-        next: c => {
-          if (c !== (t.scal ? '要蔥。' : '不要蔥。')) { Game.addMistake(M(`Ami${t.scal ? '要加蔥' : '不要蔥'}。`, `Ami ${t.scal ? 'quiere cebollín' : 'no quiere cebollín'}.`, `Ami ${t.scal ? 'wants scallions' : "doesn't want scallions"}.`)); return; }
-          goodFirst('SCAL', t.scal ? '沒錯！Ami要蔥。' : '沒錯！Ami不吃蔥。', t.scal ? '¡Exacto! Ami quiere cebollín.' : '¡Exacto! Ami no come cebollín.', t.scal ? 'Right! Ami wants scallions.' : "Right! Ami doesn't eat scallions.");
-          Game.state = 'SIDE';
-        }
+        next: c => { t.mine.scal = c === '要蔥。'; Game.state = 'SIDE'; }
       },
 
-      /* ═══ 滷味：點照片夾進盤子，按下面的按鈕才檢查 ═══ */
+      /* ═══ 滷味：點照片夾進盤子，按下面的按鈕才算夾好（夾對夾錯最後才知道） ═══ */
       SIDE: {
         place: 'shop',
         html: () => Game.sideHTML(), mount: box => Game.mountPicks(box),
@@ -566,88 +598,84 @@ const Game = defineGame({
         next: c => {
           const picked = SIDES.find(s => sidePick(s) === c);
           if (picked) {
+            if (Game.tray.length >= SIDE_MAX) { Game.lastAct = L('盤子裝滿了，放不下了。', 'El plato está lleno: ya no cabe más.', 'The plate is full — no more room.'); return; }
             Game.tray.push(picked.id);
             Game.lastAct = L(`你把${picked.zh}夾進盤子。`, `Pones en el plato: ${picked.es}.`, `You put the ${picked.en} on the plate.`);
             return;
           }
-          const got = SIDES.map(s => ({ s, n: Game.tray.filter(i => i === s.id).length })).filter(x => x.n);
-          if (got.length !== t.sides.length || !got.every(x => x.n === 1 && t.sides.includes(x.s))) {
-            Game.sideWrong = true;
-            const want = t.sides.map(s => s.m + s.zh).join('和'), have = got.map(x => sideCount(x.s, x.n)).join('、');
-            const haveL = l => got.map(x => `${x.n} × ${x.s[l]}`).join(', ');
-            Game.addMistake(!t.sides.length
-              ? M('Ami說滷味不用。', 'Ami dijo que no quería estofados.', 'Ami said no braised snacks.')
-              : M(`Ami要${want}，${got.length ? '你夾了' + have : '你沒有夾'}。`,
-                `Ami quería ${t.sides.map(s => `1 × ${s.es}`).join(', ')}; ${got.length ? 'pusiste ' + haveL('es') : 'no pusiste nada'}.`,
-                `Ami wanted ${t.sides.map(s => `1 × ${s.en}`).join(', ')}; ${got.length ? 'you took ' + haveL('en') : 'you took nothing'}.`));
-            return;
-          }
-          if (!Game.sideWrong) Game.good(t.sides.length ? '滷味夾對了！' : '沒錯！Ami說滷味不用。', t.sides.length ? '¡Estofados correctos!' : '¡Exacto! Ami no quería estofados.', t.sides.length ? 'Right braised snacks!' : "Right! Ami didn't want any.");
-          if (t.sides.length) Game.thought = [L(`（老闆把${t.sides.map(s => s.zh).join('和')}裝好了。）`, `(El dueño prepara: ${t.sides.map(s => s.es).join(' y ')}.)`, `(The owner gets the ${t.sides.map(s => s.en).join(' and ')} ready.)`)];
+          t.mine.sides = Game.tray.map(id => SIDES.find(s => s.id === id));
+          if (t.mine.sides.length) Game.thought = [L(`（老闆把${sideNamesC(t.mine.sides, 'zh')}裝好了。）`, `(El dueño prepara: ${sideNamesC(t.mine.sides, 'es')}.)`, `(The owner gets the ${sideNamesC(t.mine.sides, 'en')} ready.)`)];
           Game.state = 'EAT';
         }
       },
 
-      /* ═══ 內用還是外帶 ═══ */
+      /* ═══ 內用還是外帶：Ami 沒直接說，要從她在哪裡自己判斷 ═══ */
       EAT: {
         place: 'shop',
         dialogue: () => [staff('請問內用還是外帶？', '¿Es para comer aquí o para llevar?', 'Is it for here or to go?')],
         options: () => pair(['內用。', '外帶。']),
-        next: c => {
-          if (c !== `${EATS[t.eat].zh}。`) {
-            Game.addMistake(M(`不對喔！Ami${t.eat === 'here' ? '已經在店裡面坐好了，要內用' : '在家等你，要外帶'}。`, `¡No! Ami ${t.eat === 'here' ? 'ya está sentada en la fonda: es para comer aquí' : 'te espera en casa: es para llevar'}.`, `No! Ami ${t.eat === 'here' ? "is already seated in the shop — it's for here" : "is waiting at home — it's to go"}.`));
-            return;
-          }
-          goodFirst('EAT', t.eat === 'here' ? '沒錯！Ami在店裡面，所以要內用。' : '沒錯！Ami在家，所以要外帶。', t.eat === 'here' ? '¡Exacto! Ami está en la fonda: es para comer aquí.' : '¡Exacto! Ami está en casa: es para llevar.', t.eat === 'here' ? 'Right! Ami is in the shop, so it is for here.' : 'Right! Ami is at home, so it is to go.');
-          Game.state = 'ORDER_CHECK';
-        }
+        next: c => { t.mine.eat = c === '內用。' ? 'here' : 'togo'; Game.prepOC(); Game.state = 'ORDER_CHECK'; }
       },
 
-      /* ═══ 老闆複誦：可能有一項說錯 ═══ */
-      ORDER_CHECK: catchState(Game, {
+      /* ═══ 老闆複誦：說的是你剛點的。有不對（你點錯，或老闆說錯）抓得到就更正；沒抓到不會說，最後才知道 ═══ */
+      ORDER_CHECK: checkLater(Game, {
         key: 'ORDER_CHECK', place: 'shop',
         dialogue: () => [L(`老闆：好，跟你確認一下：${OC.full(t.ocSaid, 'zh')}，對嗎？`, `Bien, le confirmo: ${OC.full(t.ocSaid, 'es')}. ¿Es correcto?`, `Okay, let me confirm: ${OC.full(t.ocSaid, 'en')}. Is that right?`)],
-        ok: '對，沒錯。', fix: () => OC.fix(ocK, t.ocWrong ? T[ocK] : t.ocFlip), rude: '你到底有沒有在聽啊？',
-        wrong: () => t.ocWrong,
-        whyWrong: () => M(`老闆說錯了：他說「${OC.zh(ocK, t.ocSaid[ocK])}」，Ami要的是「${OC.zh(ocK, T[ocK])}」。他複誦的時候，要先對一下。`, `El dueño se equivocó: dijo «${OC.es(ocK, t.ocSaid[ocK])}», pero Ami quiere «${OC.es(ocK, T[ocK])}». Compara cuando repita el pedido.`, `The owner got it wrong: he said "${OC.en(ocK, t.ocSaid[ocK])}", but Ami wants "${OC.en(ocK, T[ocK])}". Check when he repeats the order.`),
-        whyRight: () => M(`老闆說的是對的：「${OC.zh(ocK, T[ocK])}」。`, `Lo que dijo el dueño es correcto: «${OC.es(ocK, T[ocK])}».`, `The owner was right: "${OC.en(ocK, T[ocK])}".`),
-        goodWrong: ['你很細心！老闆複誦錯了，要馬上說。', '¡Qué atento! El dueño repitió mal el pedido; hay que decirlo enseguida.', 'Well spotted! The owner repeated the order wrong — speak up right away.'],
+        ok: '對，沒錯。', rude: '你到底有沒有在聽啊？',
+        said: () => t.ocSaid, kind: () => t.ocKind, flipT: () => t.ocFlipT,
+        whyRight: () => M(`老闆說的是對的：「${OC.zh(t.ocKind, T[t.ocKind])}」。`, `Lo que dijo el dueño es correcto: «${OC.es(t.ocKind, T[t.ocKind])}».`, `The owner was right: "${OC.en(t.ocKind, T[t.ocKind])}".`),
+        goodWrong: ['你很細心！老闆複誦的時候，要對一下Ami說的話。', '¡Qué atento! Cuando el dueño repita el pedido, compáralo con lo que dijo Ami.', 'Well spotted! When the owner repeats the order, compare it with what Ami said.'],
         goodOk: ['老闆複誦的時候，要對一下Ami說的話。', 'Cuando el dueño repita el pedido, compáralo con lo que dijo Ami.', 'When the owner repeats the order, compare it with what Ami said.'],
-        apology: () => [staff(`啊，不好意思！是${OC.zh(ocK, T[ocK])}。`, `¡Ay, disculpe! Es «${OC.es(ocK, T[ocK])}».`, `Oh, sorry! It's "${OC.en(ocK, T[ocK])}".`),
+        apology: () => [staff('啊，不好意思，我記錯了！', '¡Ay, disculpe, me equivoqué!', 'Oh, sorry, I got it wrong!'),
           staff(`好，${OC.full(T, 'zh')}，沒錯了。請稍等。`, `Bien, ${OC.full(T, 'es')}: ahora sí. Un momento, por favor.`, `Okay, ${OC.full(T, 'en')} — got it now. One moment, please.`)],
-        go: () => { Game.state = 'HANDOVER'; }
+        miss: () => { t.mine = cloneOrder(t.ocSaid); },       // 老闆照他說的做
+        go: () => { Game.prepHO(); Game.state = 'HANDOVER'; }
       }),
 
-      /* ═══ 麵來了：核對這碗對不對 ═══ */
-      HANDOVER: catchState(Game, {
+      /* ═══ 麵來了：核對這碗對不對。沒抓到不會說，最後才知道 ═══ */
+      HANDOVER: checkLater(Game, {
         key: 'HANDOVER', place: 'shop',
         html: () => Game.bowlHTML(t.hoGot),
         dialogue: () => [staff('好了，這是您的麵。', 'Listo, aquí tiene sus fideos.', "Here are your noodles.")],
-        ok: '好，謝謝。', fix: () => OC.fix(hoK, t.hoWrong ? T[hoK] : t.hoFlip), rude: '你是不是耳朵有問題？我說的不是這個！',
-        wrong: () => t.hoWrong,
-        whyWrong: () => M(`這碗麵不對：Ami要的是「${OC.zh(hoK, T[hoK])}」，端來的是「${OC.zh(hoK, t.hoGot[hoK])}」。收下以前，要先看清楚。`, `Este tazón está mal: Ami pidió «${OC.es(hoK, T[hoK])}» y trajeron «${OC.es(hoK, t.hoGot[hoK])}». Revisa antes de recibirlo.`, `This bowl is wrong: Ami asked for "${OC.en(hoK, T[hoK])}" but got "${OC.en(hoK, t.hoGot[hoK])}". Check before you take it.`),
-        whyRight: () => M(`這碗麵是對的：「${OC.zh(hoK, T[hoK])}」。`, `El tazón está bien: «${OC.es(hoK, T[hoK])}».`, `The bowl is right: "${OC.en(hoK, T[hoK])}".`),
+        ok: '好，謝謝。', rude: '你是不是耳朵有問題？我說的不是這個！',
+        said: () => t.hoGot, kind: () => t.hoKind, flipT: () => t.hoFlipT,
+        whyRight: () => M(`這碗麵是對的：「${OC.zh(t.hoKind, T[t.hoKind])}」。`, `El tazón está bien: «${OC.es(t.hoKind, T[t.hoKind])}».`, `The bowl is right: "${OC.en(t.hoKind, T[t.hoKind])}".`),
         goodWrong: ['你很細心！麵不對，要馬上說。', '¡Qué atento! Los fideos no eran los correctos; hay que decirlo enseguida.', 'Well spotted! The bowl was wrong — say so right away.'],
         goodOk: ['拿到麵以後，先看一下對不對。', 'Al recibir los fideos, mira si son los correctos.', 'When you get your noodles, check that they are right.'],
         apology: () => [staff('啊，不好意思！我馬上重做一碗，請稍等。', '¡Ay, disculpe! Le preparo otro tazón enseguida; un momento.', "Oh, sorry! I'll remake it right away — one moment, please."), L('（老闆重新端來一碗。這次是對的。）', '(El dueño trae otro tazón. Esta vez sí es el correcto.)', '(The owner brings a new bowl. This time it is right.)')],
-        go: () => { Game.state = 'PAY'; }
+        miss: () => { t.bowl = cloneOrder(t.hoGot); },         // 沒抓到：這碗就是最後拿到的
+        fixed: () => { t.bowl = cloneOrder(T); },
+        go: () => { if (!t.bowl) t.bowl = cloneOrder(t.hoGot); Game.settle(t.mine); Game.state = 'PAY'; }
       }),
 
       /* ═══ 付錢（報價、付錢、找錢） ═══ */
       PAY: pays.PAY, PAY_FIX: pays.PAY_FIX, CHANGE: pays.CHANGE,
 
-      /* ═══ 結局 ═══ */
+      /* ═══ 結局：這時候才拿「最後拿到的麵」跟 Ami 要的比 ═══ */
       END: {
         place: 'phone',
         dialogue: () => {
-          Game._endGood = Game.mistakes <= 2;
+          const B = t.bowl, d = diffOf(B, T), pre = Game.mistakes;   // pre：付錢、複誦這些過程中的錯誤
+          d.forEach(k => Game.addMistake(k === 'eat'
+            ? M(`Ami${T.eat === 'here' ? '已經在店裡面坐好了，要內用' : '在家等你，要外帶'}，你點的是${EATS[B.eat].zh}。`, `Ami ${T.eat === 'here' ? 'ya estaba sentada en la fonda: era para comer aquí' : 'te esperaba en casa: era para llevar'}, pero lo pediste ${EATS[B.eat].es}.`, `Ami ${T.eat === 'here' ? 'was already seated in the shop — it was for here' : 'was waiting at home — it was to go'}, but you ordered it ${EATS[B.eat].en}.`)
+            : M(`Ami要的是「${ZP(k, T[k])}」，你拿到的是「${ZP(k, B[k])}」。`, `Ami quería «${OC.es(k, T[k])}» y recibiste «${OC.es(k, B[k])}».`, `Ami wanted "${OC.en(k, T[k])}" and you got "${OC.en(k, B[k])}".`)));
+          Game._endGood = d.length === 0 && pre <= 2;   // 點的有任何一項不對，一定是壞結局
           track('game_complete', { game: 'noodle', score: Game.score, elapsed: Game.elapsedTime });
-          const here = t.eat === 'here';
+          const here = T.eat === 'here', others = d.filter(k => k !== 'eat');
+          const sayL = (l, a, b) => `${others.map(k => (l === 'zh' ? ZP : OC[l])(k, a[k])).join(l === 'zh' ? '、' : ', ')}`;
+          const ami = (() => {
+            if (!d.length) return Game._endGood
+              ? L(`Ami：哇，好香！就是我要的${T.noodle.zh}！謝謝你，${N}！`, `¡Guau, qué rico huele! ¡Son justo los ${T.noodle.es} que quería! ¡Gracias, ${N}!`, `Wow, it smells great! It's exactly the ${T.noodle.en} I wanted! Thanks, ${N}!`)
+              : L(here ? 'Ami：謝謝你！不過我餓了好久……下次要快一點喔！' : 'Ami：謝謝你！不過麵有一點涼了……下次要快一點喔！', here ? '¡Gracias! Pero esperé con hambre mucho tiempo… ¡la próxima vez más rápido!' : '¡Gracias! Pero los fideos se enfriaron un poco… ¡la próxima vez más rápido!', here ? 'Thanks! But I waited hungry for a long time… faster next time!' : 'Thanks! But the noodles got a bit cold… faster next time!');
+            const more = others.length ? [`而且我要的是${sayL('zh', T)}，這碗卻是${sayL('zh', B)}。`, ` Además, yo quería ${sayL('es', T)}, pero el tazón es ${sayL('es', B)}.`, ` Also, I wanted ${sayL('en', T)}, but the bowl is ${sayL('en', B)}.`] : ['', '', ''];
+            if (d.includes('eat')) return here
+              ? L(`Ami：${N}，你跑去哪裡了？我在店裡面坐了好久，一直等不到麵，餓死了！我要的是內用，你是不是外帶了？你把我忘記了嗎？${more[0]}`, `${N}, ¿adónde te fuiste? Llevo mucho rato sentada en la fonda sin que llegue mi comida, ¡me muero de hambre! Yo quería comer aquí, ¿lo pediste para llevar? ¿Te olvidaste de mí?${more[1]}`, `${N}, where did you go? I've been sitting in the shop for ages and my noodles never came — I'm starving! I wanted to eat here. Did you get it to go? Did you forget about me?${more[2]}`)
+              : L(`Ami：${N}，我在家等好久了！你應該要外帶吧，你是不是點內用自己吃了！？我好餓呀！！${more[0]}`, `${N}, ¡llevo mucho tiempo esperando en casa! Debiste pedirlo para llevar… ¿lo pediste para comer ahí y te lo comiste tú? ¡Me muero de hambre!${more[1]}`, `${N}, I've been waiting at home forever! You should have gotten it to go… did you order it for here and eat it yourself?! I'm starving!!${more[2]}`);
+            return L(`Ami：謝謝你，${N}！不過我要的是${sayL('zh', T)}，這碗是${sayL('zh', B)}，下次要再確認喔。`, `¡Gracias, ${N}! Pero yo quería ${sayL('es', T)}, y este tazón es ${sayL('es', B)}. La próxima vez, revisa bien.`, `Thanks, ${N}! But I wanted ${sayL('en', T)}, and this bowl is ${sayL('en', B)}. Check again next time.`);
+          })();
           return [
-            staff('謝謝，請慢用！', 'Gracias, ¡buen provecho!', 'Thank you — enjoy!'),
-            Game._endGood
-              ? L(`Ami：哇，好香！就是我要的${t.noodle.zh}！謝謝你，${N}！`, `¡Guau, qué rico huele! ¡Son justo los ${t.noodle.es} que quería! ¡Gracias, ${N}!`, `Wow, it smells great! It's exactly the ${t.noodle.en} I wanted! Thanks, ${N}!`)
-              : L(here ? 'Ami：謝謝你！不過我餓了好久……下次要快一點喔！' : 'Ami：謝謝你！不過麵有一點涼了……下次要快一點喔！', here ? '¡Gracias! Pero esperé con hambre mucho tiempo… ¡la próxima vez más rápido!' : '¡Gracias! Pero los fideos se enfriaron un poco… ¡la próxima vez más rápido!', here ? 'Thanks! But I waited hungry for a long time… faster next time!' : 'Thanks! But the noodles got a bit cold… faster next time!')
+            B.eat === 'togo' ? staff('謝謝，下次再來！', 'Gracias, ¡vuelva pronto!', 'Thank you — come again!') : staff('謝謝，請慢用！', 'Gracias, ¡buen provecho!', 'Thank you — enjoy!'),
+            ami
           ];
         },
         options: () => ['查看結果 ' + X('Ver resultado', 'See results')],
