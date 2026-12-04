@@ -360,6 +360,13 @@ with sync_playwright() as p:
     end = page.evaluate("Game.getConfig().END.dialogue().map(x=>x.zh).join('|')")
     check('結局頁不再出現老闆道別', '老闆' not in end, end)
     check('付錢和道別測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
+    for caught in (True, False):
+        ctx, page, errs = new_game(b)
+        page.evaluate("(()=>{const t=Game.task;t.mine=cloneOrder(t.truth);t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};Game.prepOC();t.ocSaid=cloneOrder(t.mine);t.ocSaid.scal=!t.mine.scal;Game.state='ORDER_CHECK';Game.render()})()")
+        page.evaluate("Game.handleChoice(" + ("fixLine(Game.task,'oc')" if caught else "'對，沒錯。'") + ")")
+        got = page.evaluate("[Game.state, [...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')]")
+        check('第一次核對' + ('抓到：過場頁是尷尬臉' if caught else '沒抓到：不出現尷尬臉'), ('shop_sorry' in got[1]) == caught and (not caught or got[0] == '_TRANS'), got)
+        check('核對尷尬臉測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
 
     b.close()
 
