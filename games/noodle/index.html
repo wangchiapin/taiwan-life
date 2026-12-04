@@ -313,7 +313,7 @@ const VOCAB = {
   PAY: [['一共', 'en total', 'in total'], ['算錯', 'calcular mal', 'miscalculate'], ['應該', 'debería', 'should'], ['價目表', 'lista de precios', 'price list'], ['零錢', 'monedas, cambio suelto', 'small change']],
   PAY_FIX: [['夠', 'alcanzar, ser suficiente', 'be enough'], ['當場', 'en el momento', 'on the spot'], ['下次再付', 'pagar la próxima vez', 'pay next time']],
   CHANGE: [['找錢', 'dar el cambio', 'give change'], ['找錯', 'dar mal el cambio', 'give wrong change'], ['應該找', 'debería darme de cambio', 'should give back']],
-  END: [['涼', 'frío', 'cold'], ['下次', 'la próxima vez', 'next time'], ['忘記', 'olvidar', 'forget'], ['確認', 'confirmar', 'double-check']],
+  END: [['糊', 'pasado, blando (fideos)', 'soggy (noodles)'], ['浪費', 'desperdiciar', 'waste'], ['下次', 'la próxima vez', 'next time'], ['忘記', 'olvidar', 'forget'], ['確認', 'confirmar', 'double-check']],
   RESULT: [['分數', 'puntos', 'score'], ['錯誤', 'error', 'mistake'], ['扣分', 'restar puntos', 'lose points']]
 };
 
@@ -330,7 +330,7 @@ const STAGE = (() => {
 const NEXT_LABEL = {
   NOODLE: '走到櫃台', SPSC: '回答老闆', OWN: '輪到你點', MORE: '回答老闆', SIDE: '去夾滷味', EAT: '繼續點', ORDER_CHECK: '聽老闆確認',
   TOGO_UT: '回答老闆', TOGO_SAUCE: '回答老闆', FIND: '去找Ami', UTENSIL: '去拿餐具', WIPE: '擦一擦', TABLE: '鋪衛生紙', SAUCE: '去拿調味料',
-  HANDOVER: (from, t) => t.mine.eat === 'togo' ? '等老闆打包' : from === 'SAUCE' ? '看看麵對不對' : '等麵上桌', PAY: '付錢', PAY_FIX: '聽老闆重算', CHANGE: '等找錢', END: (from, t) => t.bowl.eat === 'togo' ? '帶回家' : '回座位'
+  HANDOVER: (from, t) => t.mine.eat === 'togo' ? '等老闆把麵煮好' : from === 'SAUCE' ? '看看麵對不對' : '等麵上桌', PAY: '付錢', PAY_FIX: '聽老闆重算', CHANGE: '等找錢', END: (from, t) => t.bowl.eat === 'togo' ? '回家' : '回座位'
 };
 
 /* ══════════════════════════════════════
@@ -529,12 +529,15 @@ const Game = defineGame({
   },
   /* 老闆被抓到的過場頁（老闆道歉），換成尷尬臉：找錯錢、兩次核對 */
   imageFor() {
+    if (this.state === 'HANDOVER' && !this._transMode) return this.task.hoGot && this.task.hoGot.eat === 'togo' ? ['images/bowl_togo.jpg', '🛍️'] : null;
     if (!this._transMode) return null;
     if (this.state === 'CHANGE' && this.task.changeWrong) return ['images/pay_sorry.jpg', '💵'];
     if (this.state === 'ORDER_CHECK' && this.task.caught === 'ORDER_CHECK') return ['images/shop_sorry.jpg', '🍜'];
-    return this.state === 'HANDOVER' && this.task.caught === 'HANDOVER' ? ['images/bowl_sorry.jpg', '🍜'] : null;
+    if (this.state !== 'HANDOVER') return null;
+    if (this.task.hoGot && this.task.hoGot.eat === 'togo') return ['images/bowl_togo.jpg', '🛍️'];   // 外帶：端上來的是塑膠袋
+    return this.task.caught === 'HANDOVER' ? ['images/bowl_sorry.jpg', '🍜'] : null;
   },
-  EXTRA_IMAGES: ['images/shop_sorry.jpg', 'images/bowl_sorry.jpg'],
+  EXTRA_IMAGES: ['images/shop_sorry.jpg', 'images/bowl_sorry.jpg', 'images/bowl_togo.jpg'],
   tray: [],        // 盤子裡的滷味（id）
   sel: {},         // 「辣、蔥」「自己的麵」這種按了先選、再按確定的畫面，目前選了什麼
   lastAct: null,   // 剛剛夾了／放回了什麼
@@ -710,7 +713,7 @@ const Game = defineGame({
       finish: () => {
         const add = x => { Game.thought = (Game.thought || []).concat([x]); };
         if (t.mine.eat === 'here' && T.eat === 'here') { add(staff('麵好了我會幫你送過去，你先去找位子。', 'Cuando estén listos se los llevo; vaya a buscar su asiento.', "I'll bring your noodles over when they're ready — go find a seat.")); Game.state = 'FIND'; }
-        else { add(t.mine.eat === 'here' ? L('（你找了個位子坐下，等麵上桌。）', '(Te sientas en una mesa y esperas tus fideos.)', '(You sit down at a table and wait for your noodles.)') : L('（你在櫃台旁邊等，老闆把麵打包好。）', '(Esperas junto al mostrador mientras el dueño empaca tus fideos.)', '(You wait by the counter while the owner packs your noodles.)')); Game.state = 'HANDOVER'; }
+        else { add(t.mine.eat === 'here' ? L('（你找了個位子坐下，等麵上桌。）', '(Te sientas en una mesa y esperas tus fideos.)', '(You sit down at a table and wait for your noodles.)') : L('（你在櫃台旁邊等老闆把麵煮好。）', '(Esperas junto al mostrador a que el dueño cocine tus fideos.)', '(You wait by the counter for the owner to cook your noodles.)')); Game.state = 'HANDOVER'; }
       },
       extraWhy: () => M(`老闆算錯了：應該是${t.total}元，他說${t.said}元，多算了${t.said - t.total}元。`, `El dueño se equivocó: son ${esM(t.total)} y dijo ${esM(t.said)}; cobró ${esM(t.said - t.total)} de más.`, `The owner got it wrong: it's ${enM(t.total)}, he said ${enM(t.said)} — ${enM(t.said - t.total)} too much.`),
       changeWhy: () => { const d = t.given - t.change, n = Math.abs(d), more = d > 0; return M(`老闆找錯了：應該找${t.change}元，他找${t.given}元，${more ? '多' : '少'}找了${n}元。`, `Se equivocó con el cambio: eran ${esM(t.change)} y le dio ${esM(t.given)}; ${esM(n)} de ${more ? 'más' : 'menos'}.`, `Wrong change: it should be ${enM(t.change)}, he gave ${enM(t.given)} — ${enM(n)} too ${more ? 'much' : 'little'}.`); },
@@ -808,8 +811,7 @@ const Game = defineGame({
       /* ═══ 內用還是外帶：Ami 沒直接說，要從她在哪裡自己判斷 ═══ */
       EAT: {
         place: 'shop',
-        dialogue: () => (t.mine.sides.length ? [L(`（老闆把${sideNamesC(t.mine.sides, 'zh')}裝好了。）`, `(El dueño prepara: ${sideNamesC(t.mine.sides, 'es')}.)`, `(The owner gets the ${sideNamesC(t.mine.sides, 'en')} ready.)`)] : [])
-          .concat(staff('請問內用還是外帶？', '¿Es para comer aquí o para llevar?', 'Is it for here or to go?')),
+        dialogue: () => [staff('請問內用還是外帶？', '¿Es para comer aquí o para llevar?', 'Is it for here or to go?')],
         options: () => pair(['內用。', '外帶。']),
         next: c => { t.mine.eat = c === '內用。' ? 'here' : 'togo'; Game.prepOC(); Game.state = 'ORDER_CHECK'; }
       },
@@ -913,7 +915,7 @@ const Game = defineGame({
       }),
 
       /* ═══ 付錢（報價、付錢、找錢）：點完餐、老闆核對後先付；付完之後才等麵或進去找 Ami ═══ */
-      PAY: pays.PAY, PAY_FIX: pays.PAY_FIX, CHANGE: pays.CHANGE,
+      PAY: pays.PAY, PAY_FIX: pays.PAY_FIX, CHANGE: { ...pays.CHANGE, html: null },   // 找錢不用再看價目表
 
       /* ═══ 結局：這時候才拿「最後拿到的麵」跟 Ami 要的比 ═══ */
       END: {
@@ -944,8 +946,8 @@ const Game = defineGame({
           const ami = (() => {
             if (!d.length && !Game._endGood && pre <= 2) return L(`Ami：謝謝你，${N}！`, `¡Gracias, ${N}!`, `Thanks, ${N}!`);   // 麵都對，只有調味／餐具不對：下面再補一句
             if (!d.length) return Game._endGood
-              ? L(`Ami：哇，好香！就是我要的${T.noodle.zh}！謝謝你，${N}！`, `¡Guau, qué rico huele! ¡Son justo los ${T.noodle.es} que quería! ¡Gracias, ${N}!`, `Wow, it smells great! It's exactly the ${T.noodle.en} I wanted! Thanks, ${N}!`)
-              : L(here ? 'Ami：謝謝你！不過我餓了好久……下次要快一點喔！' : 'Ami：謝謝你！不過麵有一點涼了……下次要快一點喔！', here ? '¡Gracias! Pero esperé con hambre mucho tiempo… ¡la próxima vez más rápido!' : '¡Gracias! Pero los fideos se enfriaron un poco… ¡la próxima vez más rápido!', here ? 'Thanks! But I waited hungry for a long time… faster next time!' : 'Thanks! But the noodles got a bit cold… faster next time!');
+              ? L(`Ami：哇，好香！你都買對了欸！這家的麵很好吃喔！謝謝你，${N}！`, `¡Guau, qué rico huele! ¡Lo compraste todo bien! ¡Los fideos de este sitio están muy ricos! ¡Gracias, ${N}!`, `Wow, it smells great! You got everything right! The noodles here are really good! Thanks, ${N}!`)
+              : L(here ? 'Ami：謝謝你！不過我餓了好久……下次要快一點喔！' : 'Ami：謝謝你！不過麵有一點糊了……下次要快一點喔！', here ? '¡Gracias! Pero esperé con hambre mucho tiempo… ¡la próxima vez más rápido!' : '¡Gracias! Pero los fideos se pasaron un poco… ¡la próxima vez más rápido!', here ? 'Thanks! But I waited hungry for a long time… faster next time!' : 'Thanks! But the noodles got a bit soggy… faster next time!');
             const more = others.length ? [`而且我要的是${sayL('zh', T)}，這碗卻是${sayL('zh', B)}。`, ` Además, yo quería ${sayL('es', T)}, pero el tazón es ${sayL('es', B)}.`, ` Also, I wanted ${sayL('en', T)}, but the bowl is ${sayL('en', B)}.`] : ['', '', ''];
             if (d.includes('eat')) return here
               ? L(`Ami：${N}，你跑去哪裡了？我在店裡面坐了好久，一直等不到麵，餓死了！我要的是內用，你是不是外帶了？你把我忘記了嗎？${more[0]}`, `${N}, ¿adónde te fuiste? Llevo mucho rato sentada en la fonda sin que llegue mi comida, ¡me muero de hambre! Yo quería comer aquí, ¿lo pediste para llevar? ¿Te olvidaste de mí?${more[1]}`, `${N}, where did you go? I've been sitting in the shop for ages and my noodles never came — I'm starving! I wanted to eat here. Did you get it to go? Did you forget about me?${more[2]}`)
@@ -957,9 +959,9 @@ const Game = defineGame({
             ? (T.eat === 'here' ? L('（麵端到桌上，Ami低頭看了看碗裡。）', '(Los fideos llegan a la mesa y Ami mira dentro del tazón.)', '(The noodles reach the table and Ami looks into the bowl.)') : L('（麵端到桌上，你一個人坐了下來。）', '(Los fideos llegan a la mesa y te sientas solo(a).)', '(The noodles reach the table and you sit down alone.)'))
             : (T.eat === 'togo' ? L('（你提著麵回到家，把麵拿給Ami。）', '(Llegas a casa con los fideos y se los das a Ami.)', '(You get home with the noodles and hand them to Ami.)') : L('（你提著麵走出麵店。）', '(Sales de la fonda con los fideos.)', '(You walk out of the shop with the noodles.)'));
           const more = [];
-          if (extraBad.includes('cond')) more.push(L(`Ami：桌上的調味不對喔！我要的是${condNames(t.cond, 'zh')}。`, `¡Los condimentos no son los correctos! Yo quería: ${condNames(t.cond, 'es')}.`, `The condiments aren't right! I wanted: ${condNames(t.cond, 'en')}.`));
-          if (extraBad.includes('ut')) more.push(t.needUt ? L('Ami：我家沒有筷子湯匙，你怎麼沒拿餐具？', 'En mi casa no hay palillos ni cuchara, ¿por qué no pediste cubiertos?', "I have no chopsticks or spoon at home — why didn't you get utensils?") : L('Ami：我家有餐具啊，不用拿的啦。', '¡Yo tengo cubiertos en casa, no hacía falta pedirlos!', 'I have utensils at home — you did not need to ask!'));
-          if (extraBad.includes('sauce')) more.push(t.needSauce ? L('Ami：辣椒油和酸菜呢？我要另外給的！', '¿Y el aceite de chile y la verdura encurtida? ¡Los quería aparte!', 'Where are the chili oil and pickled greens? I wanted them on the side!') : L('Ami：我不要辣椒油和酸菜啦，你怎麼要了？', '¡Yo no quería aceite de chile ni verdura encurtida! ¿Por qué los pediste?', "I didn't want the chili oil or pickled greens! Why did you ask for them?"));
+          if (extraBad.includes('cond')) more.push(L(`Ami：你拿錯調味料了啦！我要的是${condNames(t.cond, 'zh')}。`, `¡Te equivocaste de condimentos! Yo quería: ${condNames(t.cond, 'es')}.`, `You got the wrong condiments! I wanted: ${condNames(t.cond, 'en')}.`));
+          if (extraBad.includes('ut')) more.push(t.needUt ? L('Ami：我家沒有筷子湯匙，你怎麼沒拿餐具？', 'En mi casa no hay palillos ni cuchara, ¿por qué no pediste cubiertos?', "I have no chopsticks or spoon at home — why didn't you get utensils?") : L('Ami：我家有餐具啊，不用拿啦。', '¡Yo tengo cubiertos en casa, no hacía falta pedirlos!', 'I have utensils at home — you did not need to ask!'));
+          if (extraBad.includes('sauce')) more.push(t.needSauce ? L('Ami：辣椒油和酸菜呢？你忘記跟老闆拿了喔……', '¿Y el aceite de chile y la verdura encurtida? Se te olvidó pedírselos al dueño…', 'Where are the chili oil and pickled greens? You forgot to get them from the owner…') : L('Ami：我不要辣椒油和酸菜啦，這樣有點浪費欸……', 'Yo no quería aceite de chile ni verdura encurtida; así es un poco de desperdicio…', "I didn't want the chili oil or pickled greens — that's a bit of a waste…"));
           return [
             scene,
             ami,
