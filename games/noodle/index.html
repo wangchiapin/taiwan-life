@@ -15,7 +15,7 @@
 <title>麵店 · Fonda de fideos</title>
 
 <!-- GA4（目前沿用飲料店的評估 ID，要分開統計請換成新的資料串流 ID） -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-PGQZPYNBLX"></script>
+<!-- 測試分支：不載入 GA -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -30,10 +30,7 @@
 
 <!-- Firebase：設定在 shared/firebase.js（所有遊戲共用）；排行榜 collection：noodlegame_scores（不要改名） -->
 <script src="../../shared/player.js"></script>
-<script type="module">
-  import { initFB } from "../../shared/firebase.js";
-  initFB({ scoresCol: "noodlegame_scores" });
-</script>
+<!-- 測試分支：不接 Firebase，成績不會上傳 -->
 
 
 <link rel="stylesheet" href="../../shared/game.css">
@@ -135,6 +132,7 @@
 
 </style></head>
 <body>
+<div style="position:fixed;left:0;bottom:0;z-index:9999;background:#c4452d;color:#fff;font-size:12px;padding:2px 8px;pointer-events:none">測試版：永遠外帶</div>
 
 <!-- ── 登入 ── -->
 <div id="login-screen" class="screen active">
@@ -236,6 +234,7 @@ const GAME = {
 };
 </script>
 <script src="../../shared/game.js"></script>
+<script>HGPlays.visit = HGPlays.start = HGPlays.end = function () {};   // 測試分支：不記遊玩次數</script>
 <script>
 /* ══════════════════════════════════════
    台灣讀音修正（pinyin-pro 預設是大陸讀音）
@@ -531,7 +530,7 @@ const Game = defineGame({
 
   setup() {
     const noodle = pick(NOODLES), size = pick(['l', 's']), spicy = pick(SPICY), scal = Math.random() < 0.5;
-    const sides = shuffle(SIDES).slice(0, pick([0, 1, 2, 2])), eat = pick(['here', 'togo']);
+    const sides = shuffle(SIDES).slice(0, pick([0, 1, 2, 2])), eat = 'togo';   // 測試分支：Ami 永遠要外帶
     const t = this.task = { noodle, size, spicy, scal, sides, eat, rot: Math.floor(Math.random() * 3) };
     t.truth = { noodle, size, spicy, scal, sides, eat };   // Ami 要的
     t.mine = {};      // 玩家實際點的（點餐時只記下來，不當場說對錯）
