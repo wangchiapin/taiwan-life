@@ -454,7 +454,7 @@ function checkLater(G, o) {
       if (c === o.rude) { G.addMistake(POLITE); return; }
       if (c === fix()) {
         if (!wrong) { G.addMistake(o.whyRight()); return; }           // 對方其實沒錯，你卻說他錯
-        t.mine = rightOrder(t); if (o.fixed) o.fixed();                  // 抓到了：重做成正確的
+        t.mine = rightOrder(t); t.caught = o.key; if (o.fixed) o.fixed();   // 抓到了：重做成正確的
         if (G.att[o.key] === 1) G.good(...o.goodWrong);
         G.thought = o.apology(); o.go(); return;
       }
@@ -526,8 +526,13 @@ const Game = defineGame({
     FIND: ['images/table.jpg', '🪑'], UTENSIL: ['images/sauce_station.jpg', '🥢'], WIPE: ['images/table.jpg', '🧻'], TABLE: ['images/table.jpg', '🧻'], SAUCE: ['images/sauce_station.jpg', '🧂'],
     END: ['images/end_good.jpg', '🎉'], RESULT: ['images/result.jpg', '📊']
   },
-  /* 找錯錢被抓到的過場頁（老闆道歉），換成尷尬臉 */
-  imageFor() { return this._transMode && this.state === 'CHANGE' && this.task.changeWrong ? ['images/pay_sorry.jpg', '💵'] : null; },
+  /* 老闆被抓到的過場頁（老闆道歉），換成尷尬臉：找錯錢、第一次核對 */
+  imageFor() {
+    if (!this._transMode) return null;
+    if (this.state === 'CHANGE' && this.task.changeWrong) return ['images/pay_sorry.jpg', '💵'];
+    return this.state === 'ORDER_CHECK' && this.task.caught === 'ORDER_CHECK' ? ['images/shop_sorry.jpg', '🍜'] : null;
+  },
+  EXTRA_IMAGES: ['images/shop_sorry.jpg'],
   tray: [],        // 盤子裡的滷味（id）
   sel: {},         // 「辣、蔥」「自己的麵」這種按了先選、再按確定的畫面，目前選了什麼
   lastAct: null,   // 剛剛夾了／放回了什麼
