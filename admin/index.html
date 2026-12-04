@@ -570,7 +570,7 @@ const drawMine = MyDev.panel($('mine'), () => render());
 /* 排行圖：程式跟分享區後台共用一個檔案（同網域） */
 async function showRank() {
   if ($('rkBox').childElementCount) return;
-  try { (await import('../../cadadiaunosminutos-share-zone/rank.js?v=2')).panel($('rkBox'), { mode: 'taiwan' }); }
+  try { (await import('../../cadadiaunosminutos-share-zone/rank.js?v=3')).panel($('rkBox'), { mode: 'taiwan' }); }
   catch (e) { $('rkBox').textContent = '排行圖程式載入失敗：' + e.message; }
 }
 $('btn-csv').onclick = exportCSV;
