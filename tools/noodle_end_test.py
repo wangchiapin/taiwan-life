@@ -218,7 +218,7 @@ with sync_playwright() as p:
     page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
     r = summary(page); say = ami_end(page)
     check('內用、調味拿對：好結局 100 分', r['good'] is True and r['score'] == 100, r)
-    check('結局：老闆說完謝謝，有一句場景旁白再換 Ami', '請慢用' in say and '麵端到桌上，Ami低頭看了看碗裡' in say and say.index('請慢用') < say.index('麵端到桌上') < say.index('Ami：'), say)
+    check('結局：先一句場景旁白再換 Ami（老闆道別已在前一頁）', '請慢用' not in say and '麵端到桌上，Ami低頭看了看碗裡' in say and say.index('麵端到桌上') < say.index('Ami：'), say)
     check('內用整局沒有程式錯誤', not errs, errs[:2]); ctx.close()
 
     # 8b 內用調味拿錯（多拿、少拿）：壞結局、扣 10 分、Ami 說調味不對
@@ -327,6 +327,39 @@ with sync_playwright() as p:
     py = page.evaluate("[...Game.redoSay(['size','sides'],'togo'),...Game.redoSay(['eat'],'here')].map(x=>x.zh).concat(['帶回家','回座位']).map(z=>z+' => '+pinyinPro.pinyin(z))")
     print('\n'.join(py))
     check('重做句子測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
+    ctx, page, errs = new_game(b, {'width': 390, 'height': 844})
+    r = page.evaluate("""(()=>{const t=Game.task;t.mine={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false,sides:[SIDES[0],SIDES[0],SIDES[5]],eat:'togo'};t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};
+      Game.settle(t.mine);t.payWrong=true;t.said=t.total+t.extra.price;t.bill=billFor(t.said);t.change=t.bill-t.total;t.changeWrong=true;t.given=t.change-10;Game.state='PAY';Game.render();
+      return [...document.querySelectorAll('.menu .hit')].map(e=>e.innerText.replace(/[^\u4e00-\u9fff0-9×]/g,''))})()""")
+    check('價目表標出點的項目（兩碗同款、兩顆滷蛋都標 × 2）', len(r) == 3 and sum('×2' in x for x in r) == 2, r)
+    page.screenshot(path='/tmp/n_pay.png', full_page=True)
+    r = page.evaluate("""(()=>{const t=Game.task,P=payStates(Game,{who:'老闆',place:'shop',extraWhy:()=>0});
+      const say=()=>Game.log.map(m=>m.zh).join('|');
+      go('給你'+zhNum(t.bill)+'元。'); return [say(), t.total, t.said, t.extra.price]})()""")
+    check('付錢算錯：說清楚多算多少、不提沒點的滷味', f'應該是{r[1]}元，他說{r[2]}元，多算了{r[3]}元' in r[0] and '沒有點' not in r[0], r)
+    page.evaluate("go('不好意思，好像算錯了，應該是'+zhNum(Game.task.total)+'元吧？')")
+    if page.evaluate('Game.state') == '_TRANS': page.evaluate('Game.handleChoice(Game.transLabel())')
+    src = "[...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')"
+    check('老闆重算那頁是尷尬臉', 'pay_sorry' in page.evaluate(src), page.evaluate(src))
+    page.screenshot(path='/tmp/n_fix.png', full_page=True)
+    page.evaluate("go('給你'+zhNum(Game.task.bill)+'元。')")
+    if page.evaluate('Game.state') == '_TRANS': page.evaluate('Game.handleChoice(Game.transLabel())')
+    page.evaluate("go('好，謝謝。')")
+    why = page.evaluate("Game.log[Game.log.length-1].zh")
+    check('找錯錢：說清楚少找多少', '少找了10元' in why, why)
+    opts = page.evaluate("Game.getConfig().CHANGE.options()")
+    check('找錢的沒禮貌選項改成中性說法', '你到底會不會找錢啊？' in opts, opts)
+    page.evaluate("Game.task.hoGot=cloneOrder(Game.task.mine);Game.task.bowl=null;Game.handleChoice(Game.getConfig().CHANGE.options().find(o=>o.includes('應該找')))")
+    check('找錯被抓到的過場頁是尷尬臉', page.evaluate('Game.state') == '_TRANS' and 'pay_sorry' in page.evaluate(src), page.evaluate(src))
+    page.evaluate("Game.handleChoice(Game.transLabel())")
+    page.evaluate("Game.handleChoice('好，謝謝。')")
+    say = page.evaluate("[Game.state, (Game.thought||[]).map(x=>x.zh).join('|')]")
+    check('端麵後在店裡道別（過場頁）', say[0] == '_TRANS' and '下次再來' in say[1], say)
+    page.screenshot(path='/tmp/n_bye.png', full_page=True)
+    page.evaluate('Game.handleChoice(Game.transLabel())')
+    end = page.evaluate("Game.getConfig().END.dialogue().map(x=>x.zh).join('|')")
+    check('結局頁不再出現老闆道別', '老闆' not in end, end)
+    check('付錢和道別測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
 
     b.close()
 
