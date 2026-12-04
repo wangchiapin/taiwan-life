@@ -414,7 +414,7 @@ function catchState(G, o) {
 }
 
 /* 報價、付錢、找錢三關。o: { who, place, html, key 前綴不用, nextAfter（找完錢之後的關卡，預設 END）, extraWhy(), priceZh(),… }
-   找錢那關可以換掉的（不給就用預設）：changeWhy()、changeRude、changeGoodOk[3] */
+   可以換掉的（不給就用預設）：changeWhy()、changeRude；稱讚 payGoodWrong[3]、payGoodOk[3]、payFixGood[3]、changeGoodWrong[3]、changeGoodOk[3] */
 function payStates(G, o) {
   const t = G.task, who = o.who, st = (zh, es, en) => L(`${who}：${zh}`, es, en);
   const finish = () => { if (o.finish) o.finish(G, t); else { G.stopTimer(); G.state = 'END'; } };   // 服飾店要先等改褲子，用 o.finish 換掉
@@ -431,8 +431,8 @@ function payStates(G, o) {
       wrong: () => t.payWrong,
       whyWrong: () => o.extraWhy(),
       whyRight: () => M(`${who}算對了：一共是${t.total}元。`, `Lo calculó bien: son ${esM(t.total)}.`, `They were right: ${enM(t.total)} in total.`),
-      goodWrong: ['你很細心！付錢以前，要先對一下價目表和自己點的東西。', '¡Qué atento! Antes de pagar, compara con la lista de precios y con lo que pediste.', 'Well spotted! Before you pay, check the price list against what you ordered.'],
-      goodOk: ['沒錯！付錢以前，要先自己算一下。', '¡Exacto! Antes de pagar, calcula tú también.', 'Right! Do the math yourself before you pay.'],
+      goodWrong: o.payGoodWrong || ['你很細心！付錢以前，要先對一下價目表和自己點的東西。', '¡Qué atento! Antes de pagar, compara con la lista de precios y con lo que pediste.', 'Well spotted! Before you pay, check the price list against what you ordered.'],
+      goodOk: o.payGoodOk || ['沒錯！付錢以前，要先自己算一下。', '¡Exacto! Antes de pagar, calcula tú también.', 'Right! Do the math yourself before you pay.'],
       go: wrong => { if (wrong) { G.state = 'PAY_FIX'; return; } toChange(); }
     }),
     PAY_FIX: {
@@ -446,7 +446,7 @@ function payStates(G, o) {
             : M(`一共是${t.total}元，這樣不夠啦。`, `El total es ${esM(t.total)}: eso no alcanza.`, `The total is ${enM(t.total)} — that isn't enough.`));
           return;
         }
-        if (G.att.PAY_FIX === 1) G.good('沒錯！要給夠錢，他會找錢給你。', '¡Exacto! Das lo suficiente y te dan el cambio.', "Right! Hand over enough and you'll get change.");
+        if (G.att.PAY_FIX === 1) G.good(...(o.payFixGood || ['沒錯！要給夠錢，他會找錢給你。', '¡Exacto! Das lo suficiente y te dan el cambio.', "Right! Hand over enough and you'll get change."]));
         toChange();
       }
     },
@@ -457,7 +457,7 @@ function payStates(G, o) {
       wrong: () => t.changeWrong,
       whyWrong: o.changeWhy || (() => M(`找錯了：${t.bill}減${t.total}，應該找${t.change}元，他找了${t.given}元。`, `Se equivocó con el cambio: ${t.bill} − ${t.total} = ${t.change}; le dieron ${t.given}.`, `Wrong change: ${t.bill} − ${t.total} = ${t.change}, but you got ${t.given}.`)),
       whyRight: () => M(`找對了：${t.bill}−${t.total}＝${t.change}元。`, `El cambio está bien: ${t.bill} − ${t.total} = ${t.change}.`, `The change is right: ${t.bill} − ${t.total} = ${t.change}.`),
-      goodWrong: ['你很細心！拿到零錢要馬上數。', '¡Qué atento! Cuenta el cambio en el momento.', 'Well spotted! Count your change right away.'],
+      goodWrong: o.changeGoodWrong || ['你很細心！拿到零錢要馬上數。', '¡Qué atento! Cuenta el cambio en el momento.', 'Well spotted! Count your change right away.'],
       goodOk: o.changeGoodOk || ['找的錢要自己算一下：給的錢減掉總價。', 'Calcula el cambio tú mismo: lo que diste menos el total.', 'Work out the change yourself: what you gave minus the total.'],
       apology: () => [st(`啊，不好意思！找你${zhNum(t.change)}元。`, `¡Ay, disculpe! Le doy ${esM(t.change)} de cambio.`, `Oh, sorry! Here's ${enM(t.change)} change.`)],
       go: () => finish()
