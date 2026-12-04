@@ -229,7 +229,7 @@ with sync_playwright() as p:
         page.evaluate('setHO(null)'); page.evaluate('go(hoAns(true))')
         r = summary(page); say = ami_end(page)
         check(f'內用調味{name}：壞結局、扣 10 分', r['good'] is False and r['m'] == 1 and r['score'] == 90, r)
-        check(f'內用調味{name}：Ami 說調味不對', '調味不對' in say, say); ctx.close()
+        check(f'內用調味{name}：Ami 說調味不對', '拿錯調味料' in say, say); ctx.close()
 
     # 8c 外帶（Ami 在家、你也外帶）：核對 → 問餐具 → 問辣椒油酸菜 → 付錢 → 等麵（沒有找 Ami、餐具那幾關）→ 回家
     for ut_ok, sau_ok in ((True, True), (False, True), (True, False)):
@@ -312,9 +312,9 @@ with sync_playwright() as p:
     page.evaluate("(()=>{go('走進麵店');go('我要小碗的湯麵。');Game.sel={spicy:SPICY[0],scal:false};go('確定');Game.sel={noodle:NOODLES[3],size:'l',spicy:SPICY[0],scal:false};go('確定');go('這樣就好了，謝謝。');go(sidePick(SIDES[0]))})()")
     page.evaluate("Game.handleChoice('夾好了')")
     say = ami_end(page); st = page.evaluate('Game.state')
-    check('滷味裝好和「內用還是外帶」在同一頁（沒有過場）', st == 'EAT' and '裝好了' in say and '內用還是外帶' in say, [st, say])
+    check('夾完滷味直接問「內用還是外帶」（沒有裝好旁白、沒有過場）', st == 'EAT' and '裝好了' not in say and '內用還是外帶' in say, [st, say])
     lab = page.evaluate("['togo','here','here'].map((e,i)=>NEXT_LABEL.HANDOVER(i===2?'SAUCE':'PAY',{mine:{eat:e}}))")
-    check('過場按鈕：外帶／內用坐著等／拿完調味', lab == ['等老闆打包', '等麵上桌', '看看麵對不對'], lab)
+    check('過場按鈕：外帶／內用坐著等／拿完調味', lab == ['等老闆把麵煮好', '等麵上桌', '看看麵對不對'], lab)
     check('核對句子測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
     ctx, page, errs = new_game(b)
     r = page.evaluate("[['scal'],['sides'],['eat'],['size','sides'],['sides','eat']].map(d=>Game.redoSay(d,'togo').map(x=>x.zh).join('|'))")
@@ -323,8 +323,8 @@ with sync_playwright() as p:
             '老闆：啊，不好意思！我馬上幫您換，也幫您改成外帶。|（老闆幫你重新打包好了。）']
     for got, w in zip(r, want): check('抓到後重做：' + w, got == w, got)
     lab = page.evaluate("['togo','here'].map(e=>NEXT_LABEL.END('HANDOVER',{bowl:{eat:e}}))")
-    check('進結局的按鈕：外帶帶回家／內用回座位', lab == ['帶回家', '回座位'], lab)
-    py = page.evaluate("[...Game.redoSay(['size','sides'],'togo'),...Game.redoSay(['eat'],'here')].map(x=>x.zh).concat(['帶回家','回座位']).map(z=>z+' => '+pinyinPro.pinyin(z))")
+    check('進結局的按鈕：外帶回家／內用回座位', lab == ['回家', '回座位'], lab)
+    py = page.evaluate("[...Game.redoSay(['size','sides'],'togo'),...Game.redoSay(['eat'],'here')].map(x=>x.zh).concat(['回家','回座位','等老闆把麵煮好','（你在櫃台旁邊等老闆把麵煮好。）','麵有一點糊了','你拿錯調味料了啦','你忘記跟老闆拿了喔','這樣有點浪費欸','你都買對了欸']).map(z=>z+' => '+pinyinPro.pinyin(z))")
     print('\n'.join(py))
     check('重做句子測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
     ctx, page, errs = new_game(b, {'width': 390, 'height': 844})
@@ -362,7 +362,7 @@ with sync_playwright() as p:
     check('付錢和道別測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
     for caught in (True, False):
         ctx, page, errs = new_game(b)
-        page.evaluate("(()=>{const t=Game.task;t.mine=cloneOrder(t.truth);t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};Game.prepHO();t.hoGot=cloneOrder(t.mine);t.hoGot.scal=!t.mine.scal;t.bowl=null;Game.state='HANDOVER';Game.render()})()")
+        page.evaluate("(()=>{const t=Game.task;t.mine=cloneOrder(t.truth);t.mine.eat='here';t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};Game.prepHO();t.hoGot=cloneOrder(t.mine);t.hoGot.scal=!t.mine.scal;t.bowl=null;Game.state='HANDOVER';Game.render()})()")
         page.evaluate("Game.handleChoice(" + ("fixLine(Game.task,'ho')" if caught else "'好，謝謝。'") + ")")
         got = page.evaluate("[Game.state, [...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')]")
         check('第二次核對' + ('抓到：過場頁是尷尬臉' if caught else '沒抓到：不出現尷尬臉'), got[0] == '_TRANS' and ('bowl_sorry' in got[1]) == caught, got)
@@ -377,6 +377,19 @@ with sync_playwright() as p:
         got = page.evaluate("[Game.state, [...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')]")
         check('第一次核對' + ('抓到：過場頁是尷尬臉' if caught else '沒抓到：不出現尷尬臉'), ('shop_sorry' in got[1]) == caught and (not caught or got[0] == '_TRANS'), got)
         check('核對尷尬臉測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
+
+    for eat in ('togo', 'here'):
+        ctx, page, errs = new_game(b)
+        src = "[...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')"
+        page.evaluate("(()=>{const t=Game.task;t.mine=cloneOrder(t.truth);t.mine.eat='%s';t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};Game.prepHO();t.hoGot=cloneOrder(t.mine);t.bowl=null;Game.state='HANDOVER';Game.render()})()" % eat)
+        got = page.evaluate(src)
+        check('端麵圖片 ' + eat + '：外帶是塑膠袋、內用是端碗', ('bowl_togo' in got) == (eat == 'togo') and 'bowl' in got, got)
+        page.evaluate("Game.task.hoGot.scal=!Game.task.mine.scal;Game.render();Game.handleChoice(fixLine(Game.task,'ho'))")
+        got = page.evaluate(src)
+        check('端麵抓到的過場頁 ' + eat, ('bowl_togo' in got) if eat == 'togo' else ('bowl_sorry' in got), got)
+        page.evaluate("(()=>{const t=Game.task;t.bill=500;t.change=300;t.changeWrong=false;t.given=300;Game.state='CHANGE';Game.render()})()")
+        check('找錢頁不顯示價目表', page.evaluate("!document.querySelector('#game-window .menu')"))
+        check('圖片和找錢頁測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
 
     b.close()
 
