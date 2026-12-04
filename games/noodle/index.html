@@ -533,10 +533,10 @@ const Game = defineGame({
     if (this.state === 'CHANGE' && this.task.changeWrong) return ['images/pay_sorry.jpg', '💵'];
     if (this.state === 'ORDER_CHECK' && this.task.caught === 'ORDER_CHECK') return ['images/shop_sorry.jpg', '🍜'];
     if (this.state !== 'HANDOVER') return null;
-    if (this.task.hoGot && this.task.hoGot.eat === 'togo') return ['images/bowl_togo.jpg', '🛍️'];   // 外帶：端上來的是塑膠袋
+    if (this.task.hoGot && this.task.hoGot.eat === 'togo') return [this.task.caught === 'HANDOVER' ? 'images/bowl_togo_sorry.jpg' : 'images/bowl_togo.jpg', '🛍️'];   // 外帶：端上來的是塑膠袋
     return this.task.caught === 'HANDOVER' ? ['images/bowl_sorry.jpg', '🍜'] : null;
   },
-  EXTRA_IMAGES: ['images/shop_sorry.jpg', 'images/bowl_sorry.jpg', 'images/bowl_togo.jpg'],
+  EXTRA_IMAGES: ['images/shop_sorry.jpg', 'images/bowl_sorry.jpg', 'images/bowl_togo.jpg', 'images/bowl_togo_sorry.jpg'],
   tray: [],        // 盤子裡的滷味（id）
   sel: {},         // 「辣、蔥」「自己的麵」這種按了先選、再按確定的畫面，目前選了什麼
   lastAct: null,   // 剛剛夾了／放回了什麼
