@@ -99,6 +99,7 @@
     <button data-tab="daily">每日</button>
     <button data-tab="plays">全部紀錄</button>
     <button data-tab="boards">排行榜</button>
+    <button data-tab="rank">🏆 排行圖</button>
     <button data-tab="switch">地圖開關・連結</button>
     <button data-tab="check">設定檢查</button>
   </nav>
@@ -114,6 +115,7 @@
     <button class="btn small" id="btn-csv">⬇ 匯出 CSV</button>
   </div>
   <section id="view"></section>
+  <section class="panel" id="rank" hidden><h2 style="margin-top:0">場景排行圖（IG 限時動態）</h2><div id="rkBox"></div></section>
 </main>
 <div id="status" role="status"></div>
 
@@ -285,7 +287,9 @@ function playersOf(rows) {
 /* ── 畫面 ── */
 function render() {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === V.tab));
-  $('filters').hidden = ['boards', 'check', 'switch'].includes(V.tab);
+  $('filters').hidden = ['boards', 'check', 'switch', 'rank'].includes(V.tab);
+  $('rank').hidden = V.tab !== 'rank'; $('view').hidden = V.tab === 'rank';
+  if (V.tab === 'rank') { $('banner').hidden = true; return showRank(); }
   const v = $('view'), bn = $('banner');
   if (D.error) { bn.className = 'err'; bn.textContent = D.error; bn.hidden = false; }
   else if (D.loadedAt) { bn.className = 'info'; bn.textContent = '資料讀取時間：' + new Date(D.loadedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) + '（共 ' + D.results.length + ' 局' + (D.results.length > counted().length ? '，其中我的 ' + (D.results.length - counted().length) + ' 局沒有計入' : '') + '）'; bn.hidden = false; }
@@ -563,6 +567,12 @@ $('f-scene').innerHTML = '<option value="">全部</option>' + SCENES.map(([id]) 
 ['f-from', 'f-to', 'f-scene', 'f-name'].forEach(id => $(id).addEventListener('input', () => render()));
 $('f-clear').onclick = () => { ['f-from', 'f-to', 'f-scene', 'f-name'].forEach(id => $(id).value = ''); render(); };
 const drawMine = MyDev.panel($('mine'), () => render());
+/* 排行圖：程式跟分享區後台共用一個檔案（同網域） */
+async function showRank() {
+  if ($('rkBox').childElementCount) return;
+  try { (await import('../../cadadiaunosminutos-share-zone/rank.js?v=1')).panel($('rkBox'), { mode: 'taiwan' }); }
+  catch (e) { $('rkBox').textContent = '排行圖程式載入失敗：' + e.message; }
+}
 $('btn-csv').onclick = exportCSV;
 $('btn-reload').onclick = loadAll;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { V.tab = b.dataset.tab; V.player = null; V.scene = null; render(); window.scrollTo(0, 0); });
