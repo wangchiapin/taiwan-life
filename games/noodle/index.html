@@ -260,7 +260,7 @@ pinyinPro.customPinyin({
   '衣服和': 'yī fu hàn', '你和': 'nǐ hàn', '同事': 'tóng shì', '朋友': 'péng yǒu', '清單': 'qīng dān', '會合': 'huì hé', '晚餐': 'wǎn cān', '辛苦': 'xīn kǔ'
 });
 pinyinPro.customPinyin({
-  '兩碗': 'liǎng wǎn', '都要': 'dōu yào', '都不要': 'dōu bú yào', '打包': 'dǎ bāo',
+  '兩碗': 'liǎng wǎn', '重做': 'chóng zuò', '都要': 'dōu yào', '都不要': 'dōu bú yào', '打包': 'dǎ bāo',
   '乾麵': 'gān miàn', '湯麵': 'tāng miàn', '餛飩': 'hún dùn', '餛飩麵': 'hún dùn miàn', '牛肉麵': 'niú ròu miàn', '麵店': 'miàn diàn', '陽春麵': 'yáng chūn miàn',
   '滷味': 'lǔ wèi', '盤子': 'pán zi', '合計': 'hé jì', '放回去': 'fàng huí qù', '滷蛋': 'lǔ dàn', '豆干': 'dòu gān', '海帶': 'hǎi dài', '百頁豆腐': 'bǎi yè dòu fǔ', '米血': 'mǐ xiě', '豬耳朵': 'zhū ěr duo', '一顆': 'yì kē', '一塊': 'yí kuài', '一份': 'yí fèn',
   '大碗': 'dà wǎn', '小碗': 'xiǎo wǎn', '一碗': 'yì wǎn', '小辣': 'xiǎo là', '大辣': 'dà là', '不辣': 'bú là', '要辣': 'yào là', '蔥': 'cōng', '蔥花': 'cōng huā', '價目表': 'jià mù biǎo',
@@ -328,7 +328,7 @@ const STAGE = (() => {
 const NEXT_LABEL = {
   NOODLE: '走到櫃台', SPSC: '回答老闆', OWN: '輪到你點', MORE: '回答老闆', SIDE: '去夾滷味', EAT: '繼續點', ORDER_CHECK: '聽老闆確認',
   TOGO_UT: '回答老闆', TOGO_SAUCE: '回答老闆', FIND: '去找Ami', UTENSIL: '去拿餐具', WIPE: '擦一擦', TABLE: '鋪衛生紙', SAUCE: '去拿調味料',
-  HANDOVER: (from, t) => t.mine.eat === 'togo' ? '等老闆打包' : from === 'SAUCE' ? '看看麵對不對' : '等麵上桌', PAY: '付錢', PAY_FIX: '聽老闆重算', CHANGE: '等找錢', END: '拿麵'
+  HANDOVER: (from, t) => t.mine.eat === 'togo' ? '等老闆打包' : from === 'SAUCE' ? '看看麵對不對' : '等麵上桌', PAY: '付錢', PAY_FIX: '聽老闆重算', CHANGE: '等找錢', END: (from, t) => t.bowl.eat === 'togo' ? '帶回家' : '回座位'
 };
 
 /* ══════════════════════════════════════
@@ -500,6 +500,21 @@ const Game = defineGame({
     document.getElementById('place-icon').textContent = icon;
     document.getElementById('place-who').textContent = who;
     document.getElementById('place-status').textContent = X(es, en);
+  },
+
+  /* 第二次核對抓到之後：看錯的是什麼，老闆說的、做的不一樣（麵：重做；滷味：換；內用外帶：改裝法） */
+  redoSay(d, eat) {
+    const bowl = d.some(k => ['noodle', 'size', 'spicy', 'scal'].includes(k)), sides = d.includes('sides'), how = d.includes('eat'), E = EATS[eat];
+    const zh = [], es = [], en = [];
+    const add = (a, b, c) => { zh.push(a); es.push(b); en.push(c); };
+    if (bowl) add('我馬上重做', 'lo preparo de nuevo enseguida', "I'll remake it right away");
+    if (sides) add(bowl ? '滷味也幫您換' : '我馬上幫您換', bowl ? 'y le cambio los estofados' : 'se lo cambio enseguida', bowl ? "and I'll swap the braised snacks" : "I'll swap it right away");
+    if (how) add(`${zh.length ? '也' : '我馬上'}幫您改成${E.zh}`, `${es.length ? 'y también ' : ''}se lo cambio a ${E.es}`, `${en.length ? 'and also ' : "I'll "}change it to ${E.en}`);
+    const note = bowl ? L('（過了一會兒，新的麵做好了。）', '(Al poco rato, los fideos nuevos están listos.)', '(After a while, the new noodles are ready.)')
+      : sides && !how ? L('（過了一會兒，滷味換好了。）', '(Al poco rato, los estofados están cambiados.)', '(After a while, the braised snacks are swapped.)')
+        : eat === 'togo' ? L('（老闆幫你重新打包好了。）', '(El dueño se lo vuelve a empacar.)', '(The owner packs it up again for you.)')
+          : L('（老闆幫你換成碗裝好了。）', '(El dueño se lo pasa a un tazón.)', '(The owner moves it into bowls for you.)');
+    return [L(`老闆：啊，不好意思！${zh.join('，')}${bowl ? '，請稍等' : ''}。`, `¡Ay, disculpe! ${es.join(', ')[0].toUpperCase() + es.join(', ').slice(1)}${bowl ? '; un momento' : ''}.`, `Oh, sorry! ${en.join(', ')[0].toUpperCase() + en.join(', ').slice(1)}${bowl ? ' — one moment, please' : ''}.`), note];
   },
 
   IMAGES: {
@@ -865,7 +880,7 @@ const Game = defineGame({
         whyRight: () => M(`這碗麵是對的：「${OC.zh(t.hoKind, T[t.hoKind])}」。`, `El tazón está bien: «${OC.es(t.hoKind, T[t.hoKind])}».`, `The bowl is right: "${OC.en(t.hoKind, T[t.hoKind])}".`),
         goodWrong: ['你很細心！麵不對，要馬上說。', '¡Qué atento! Los fideos no eran los correctos; hay que decirlo enseguida.', 'Well spotted! The bowl was wrong — say so right away.'],
         goodOk: ['拿到麵以後，先看一下對不對。', 'Al recibir los fideos, mira si son los correctos.', 'When you get your noodles, check that they are right.'],
-        apology: () => [staff('啊，不好意思！我馬上重做一碗，請稍等。', '¡Ay, disculpe! Le preparo otro tazón enseguida; un momento.', "Oh, sorry! I'll remake it right away — one moment, please."), L('（老闆重新端來一碗。這次是對的。）', '(El dueño trae otro tazón. Esta vez sí es el correcto.)', '(The owner brings a new bowl. This time it is right.)')],
+        apology: () => Game.redoSay(diffOf(t.hoGot, T), T.eat),
         miss: () => { t.bowl = cloneOrder(t.hoGot); },         // 沒抓到：這碗就是最後拿到的
         fixed: () => { t.bowl = cloneOrder(t.mine); },
         go: () => { if (!t.bowl) t.bowl = cloneOrder(t.hoGot); Game.stopTimer(); Game.state = 'END'; }

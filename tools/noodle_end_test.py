@@ -316,6 +316,17 @@ with sync_playwright() as p:
     lab = page.evaluate("['togo','here','here'].map((e,i)=>NEXT_LABEL.HANDOVER(i===2?'SAUCE':'PAY',{mine:{eat:e}}))")
     check('過場按鈕：外帶／內用坐著等／拿完調味', lab == ['等老闆打包', '等麵上桌', '看看麵對不對'], lab)
     check('核對句子測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
+    ctx, page, errs = new_game(b)
+    r = page.evaluate("[['scal'],['sides'],['eat'],['size','sides'],['sides','eat']].map(d=>Game.redoSay(d,'togo').map(x=>x.zh).join('|'))")
+    want = ['老闆：啊，不好意思！我馬上重做，請稍等。|（過了一會兒，新的麵做好了。）', '老闆：啊，不好意思！我馬上幫您換。|（過了一會兒，滷味換好了。）',
+            '老闆：啊，不好意思！我馬上幫您改成外帶。|（老闆幫你重新打包好了。）', '老闆：啊，不好意思！我馬上重做，滷味也幫您換，請稍等。|（過了一會兒，新的麵做好了。）',
+            '老闆：啊，不好意思！我馬上幫您換，也幫您改成外帶。|（老闆幫你重新打包好了。）']
+    for got, w in zip(r, want): check('抓到後重做：' + w, got == w, got)
+    lab = page.evaluate("['togo','here'].map(e=>NEXT_LABEL.END('HANDOVER',{bowl:{eat:e}}))")
+    check('進結局的按鈕：外帶帶回家／內用回座位', lab == ['帶回家', '回座位'], lab)
+    py = page.evaluate("[...Game.redoSay(['size','sides'],'togo'),...Game.redoSay(['eat'],'here')].map(x=>x.zh).concat(['帶回家','回座位']).map(z=>z+' => '+pinyinPro.pinyin(z))")
+    print('\n'.join(py))
+    check('重做句子測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
 
     b.close()
 
