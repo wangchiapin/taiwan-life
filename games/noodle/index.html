@@ -527,13 +527,14 @@ const Game = defineGame({
     FIND: ['images/table.jpg', '🪑'], UTENSIL: ['images/sauce_station.jpg', '🥢'], WIPE: ['images/table.jpg', '🧻'], TABLE: ['images/table.jpg', '🧻'], SAUCE: ['images/sauce_station.jpg', '🧂'],
     END: ['images/end_good.jpg', '🎉'], RESULT: ['images/result.jpg', '📊']
   },
-  /* 老闆被抓到的過場頁（老闆道歉），換成尷尬臉：找錯錢、第一次核對 */
+  /* 老闆被抓到的過場頁（老闆道歉），換成尷尬臉：找錯錢、兩次核對 */
   imageFor() {
     if (!this._transMode) return null;
     if (this.state === 'CHANGE' && this.task.changeWrong) return ['images/pay_sorry.jpg', '💵'];
-    return this.state === 'ORDER_CHECK' && this.task.caught === 'ORDER_CHECK' ? ['images/shop_sorry.jpg', '🍜'] : null;
+    if (this.state === 'ORDER_CHECK' && this.task.caught === 'ORDER_CHECK') return ['images/shop_sorry.jpg', '🍜'];
+    return this.state === 'HANDOVER' && this.task.caught === 'HANDOVER' ? ['images/bowl_sorry.jpg', '🍜'] : null;
   },
-  EXTRA_IMAGES: ['images/shop_sorry.jpg'],
+  EXTRA_IMAGES: ['images/shop_sorry.jpg', 'images/bowl_sorry.jpg'],
   tray: [],        // 盤子裡的滷味（id）
   sel: {},         // 「辣、蔥」「自己的麵」這種按了先選、再按確定的畫面，目前選了什麼
   lastAct: null,   // 剛剛夾了／放回了什麼
@@ -714,7 +715,11 @@ const Game = defineGame({
       extraWhy: () => M(`老闆算錯了：應該是${t.total}元，他說${t.said}元，多算了${t.said - t.total}元。`, `El dueño se equivocó: son ${esM(t.total)} y dijo ${esM(t.said)}; cobró ${esM(t.said - t.total)} de más.`, `The owner got it wrong: it's ${enM(t.total)}, he said ${enM(t.said)} — ${enM(t.said - t.total)} too much.`),
       changeWhy: () => { const d = t.given - t.change, n = Math.abs(d), more = d > 0; return M(`老闆找錯了：應該找${t.change}元，他找${t.given}元，${more ? '多' : '少'}找了${n}元。`, `Se equivocó con el cambio: eran ${esM(t.change)} y le dio ${esM(t.given)}; ${esM(n)} de ${more ? 'más' : 'menos'}.`, `Wrong change: it should be ${enM(t.change)}, he gave ${enM(t.given)} — ${enM(n)} too ${more ? 'much' : 'little'}.`); },
       changeRude: '你到底會不會找錢啊？',
-      changeGoodOk: ['唉唷！數學不錯唷！', '¡Vaya! ¡Se te dan bien las cuentas!', 'Hey, nice math!']
+      payGoodWrong: ['你的數學很好喔！抓到老闆算錯錢了！', '¡Qué bien se te dan las cuentas! ¡Pillaste el error del dueño al cobrar!', 'Great math! You caught the owner overcharging!'],
+      payGoodOk: ['很好！付錢前，自己也要算一下。', '¡Muy bien! Antes de pagar, haz tú también la cuenta.', 'Good! Do the math yourself before you pay.'],
+      payFixGood: ['很棒喔！你給了足夠的錢。', '¡Genial! Diste suficiente dinero.', 'Great! You paid enough.'],
+      changeGoodWrong: ['你的數學很好喔！抓到老闆找錯錢了！', '¡Qué bien se te dan las cuentas! ¡Pillaste el error del dueño con el cambio!', 'Great math! You caught the wrong change!'],
+      changeGoodOk: ['唉唷！你的數學真的不錯唷！', '¡Vaya! ¡De verdad se te dan bien las cuentas!', 'Hey, your math is really good!']
     });
     const ocK = t.ocKind, hoK = t.hoKind;
 
@@ -776,7 +781,7 @@ const Game = defineGame({
         options: () => rotOf(t, ['這樣就好了，謝謝。', '我不是豬，吃不了那麼多。', '靠北！那麼難吃，我不想再多點了。', '什麼還有？沒有了啦！']),
         next: c => {
           if (c !== '這樣就好了，謝謝。') { Game.addMistake(M('老闆只是問還要不要點，要有禮貌地回答：「這樣就好了，謝謝。」', 'El dueño solo pregunta si quieres algo más: responde con cortesía: «這樣就好了，謝謝。»', 'The owner only asks if you want anything else — answer politely: "這樣就好了，謝謝。"')); return; }
-          if (Game.att.MORE === 1) Game.good('回答老闆的時候，要有禮貌。', 'Responde al dueño con cortesía.', 'Answer the owner politely.');
+          if (Game.att.MORE === 1) Game.good('讚喔！回答老闆的時候很有禮貌喔！', '¡Genial! ¡Respondiste al dueño con mucha cortesía!', 'Nice! You answered the owner very politely!');
           Game.state = 'SIDE';
         }
       },
@@ -817,8 +822,8 @@ const Game = defineGame({
         ok: '對，沒錯。', rude: '你到底有沒有在聽啊？',
         which: 'oc', said: () => t.ocSaid,
         whyRight: () => M(`老闆說的是對的：「${OC.zh(t.ocKind, T[t.ocKind])}」。`, `Lo que dijo el dueño es correcto: «${OC.es(t.ocKind, T[t.ocKind])}».`, `The owner was right: "${OC.en(t.ocKind, T[t.ocKind])}".`),
-        goodWrong: ['你很細心！老闆複誦的時候，要對一下Ami說的話。', '¡Qué atento! Cuando el dueño repita el pedido, compáralo con lo que dijo Ami.', 'Well spotted! When the owner repeats the order, compare it with what Ami said.'],
-        goodOk: ['老闆複誦的時候，要對一下Ami說的話。', 'Cuando el dueño repita el pedido, compáralo con lo que dijo Ami.', 'When the owner repeats the order, compare it with what Ami said.'],
+        goodWrong: ['很細心喔！有確認老闆說的是不是你點的。', '¡Qué atención! Comprobaste si el dueño repitió lo que pediste.', 'Very careful! You checked that the owner repeated what you ordered.'],
+        goodOk: ['很細心喔！有確認老闆說的是不是你點的。', '¡Qué atención! Comprobaste si el dueño repitió lo que pediste.', 'Very careful! You checked that the owner repeated what you ordered.'],
         apology: () => [staff('啊，不好意思，我記錯了！', '¡Ay, disculpe, me equivoqué!', 'Oh, sorry, I got it wrong!'),
           staff(`好，${orderSay(t.mine, t.own, 'zh')}，沒錯了。請稍等。`, `Bien, ${orderSay(t.mine, t.own, 'es')}: ahora sí. Un momento, por favor.`, `Okay, ${orderSay(t.mine, t.own, 'en')} — got it now. One moment, please.`)],
         miss: () => { t.mine = cloneOrder(t.ocSaid); },       // 老闆照他說的做
@@ -894,8 +899,8 @@ const Game = defineGame({
         ok: '好，謝謝。', rude: '你是不是耳朵有問題？我說的不是這個！',
         which: 'ho', said: () => t.hoGot,
         whyRight: () => M(`這碗麵是對的：「${OC.zh(t.hoKind, T[t.hoKind])}」。`, `El tazón está bien: «${OC.es(t.hoKind, T[t.hoKind])}».`, `The bowl is right: "${OC.en(t.hoKind, T[t.hoKind])}".`),
-        goodWrong: ['你很細心！麵不對，要馬上說。', '¡Qué atento! Los fideos no eran los correctos; hay que decirlo enseguida.', 'Well spotted! The bowl was wrong — say so right away.'],
-        goodOk: ['拿到麵以後，先看一下對不對。', 'Al recibir los fideos, mira si son los correctos.', 'When you get your noodles, check that they are right.'],
+        goodWrong: ['很細心欸！點的餐不對，要馬上說。', '¡Qué atención! Si el pedido está mal, hay que decirlo enseguida.', 'Very careful! If the order is wrong, say so right away.'],
+        goodOk: ['很讚喔！有核對一下你點的餐對不對。', '¡Muy bien! Comprobaste si tu pedido estaba correcto.', 'Awesome! You checked whether your order was right.'],
         apology: () => Game.redoSay(diffOf(t.hoGot, T), T.eat),
         miss: () => { t.bowl = cloneOrder(t.hoGot); },         // 沒抓到：這碗就是最後拿到的
         fixed: () => { t.bowl = cloneOrder(t.mine); },

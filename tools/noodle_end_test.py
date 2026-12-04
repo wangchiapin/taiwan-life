@@ -362,6 +362,16 @@ with sync_playwright() as p:
     check('付錢和道別測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
     for caught in (True, False):
         ctx, page, errs = new_game(b)
+        page.evaluate("(()=>{const t=Game.task;t.mine=cloneOrder(t.truth);t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};Game.prepHO();t.hoGot=cloneOrder(t.mine);t.hoGot.scal=!t.mine.scal;t.bowl=null;Game.state='HANDOVER';Game.render()})()")
+        page.evaluate("Game.handleChoice(" + ("fixLine(Game.task,'ho')" if caught else "'好，謝謝。'") + ")")
+        got = page.evaluate("[Game.state, [...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')]")
+        check('第二次核對' + ('抓到：過場頁是尷尬臉' if caught else '沒抓到：不出現尷尬臉'), got[0] == '_TRANS' and ('bowl_sorry' in got[1]) == caught, got)
+        if caught:
+            card = page.evaluate("document.querySelector('#game-window').innerText")
+            page.screenshot(path='/tmp/n_ho.png', full_page=True)
+        ctx.close()
+        ctx, page, errs = new_game(b)
+        print('PY', page.evaluate("['讚喔！回答老闆的時候很有禮貌喔！','很細心喔！有確認老闆說的是不是你點的。','你的數學很好喔！抓到老闆算錯錢了！','很好！付錢前，自己也要算一下。','很棒喔！你給了足夠的錢。','抓到老闆找錯錢了！','唉唷！你的數學真的不錯唷！','很細心欸！點的餐不對，要馬上說。','很讚喔！有核對一下你點的餐對不對。'].map(z=>pinyinPro.pinyin(z)).join(' / ')"))
         page.evaluate("(()=>{const t=Game.task;t.mine=cloneOrder(t.truth);t.own={noodle:NOODLES[1],size:'s',spicy:SPICY[0],scal:false};Game.prepOC();t.ocSaid=cloneOrder(t.mine);t.ocSaid.scal=!t.mine.scal;Game.state='ORDER_CHECK';Game.render()})()")
         page.evaluate("Game.handleChoice(" + ("fixLine(Game.task,'oc')" if caught else "'對，沒錯。'") + ")")
         got = page.evaluate("[Game.state, [...document.querySelectorAll('#game-window img')].map(e=>e.getAttribute('src')).join(' ')]")
