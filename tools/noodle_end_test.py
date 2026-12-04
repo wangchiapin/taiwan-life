@@ -37,11 +37,11 @@ HELP = """() => {
     else if (k === 'sides') q.sides = [SIDES.find(s => !p.sides.includes(s.id)).id]; else q.eat = p.eat === 'here' ? 'togo' : 'here';
     return q; };
   // 老闆複誦／端麵：不出錯（說的就是你點的）或指定這一項說錯
-  window.setOC = (k) => { const t = Game.task; t.ocOwner = !!k; t.ocKind = k || 'noodle'; t.ocFlip = k ? flipOf(t.mine, k) : null; t.ocSaid = { ...cloneOrder(t.mine), ...(k ? { [k]: t.ocFlip } : {}) }; Game.render(); };
+  window.setOC = (k) => { const t = Game.task; t.ocOwner = !!k; t.ocKind = k || 'noodle'; t.ocFlip = k ? flipOf(t.mine, k) : null; t.ocFlipT = flipOf(k === 'sides' ? t.mine : t.truth, t.ocKind); t.ocSaid = { ...cloneOrder(t.mine), ...(k ? { [k]: t.ocFlip } : {}) }; Game.render(); };
   window.setHO = (k) => { const t = Game.task; t.hoOwner = !!k; t.hoKind = k || 'noodle'; t.hoFlip = k ? flipOf(t.mine, k) : null; t.hoFlipT = flipOf(t.truth, t.hoKind); t.hoGot = { ...cloneOrder(t.mine), ...(k ? { [k]: t.hoFlip } : {}) }; Game.render(); };
   // 老闆複誦那關要選的字：抓錯的更正字／沒錯的「對，沒錯。」
-  window.ocAns = catchIt => { const t = Game.task, d = diffOf(t.ocSaid, t.truth); return catchIt && d.length ? OC.fixMulti(d, t.truth) : '對，沒錯。'; };
-  window.hoAns = catchIt => { const t = Game.task, d = diffOf(t.hoGot, t.truth); return catchIt && d.length ? OC.fixMulti(d, t.truth) : '好，謝謝。'; };
+  window.ocAns = catchIt => { const t = Game.task, d = diffOf(t.ocSaid, t.truth); return catchIt && d.length ? fixLine(t, 'oc') : '對，沒錯。'; };
+  window.hoAns = catchIt => { const t = Game.task, d = diffOf(t.hoGot, t.truth); return catchIt && d.length ? fixLine(t, 'ho') : '好，謝謝。'; };
   // 付錢、找錢照正解走完（用 smoke 的正解）
   // 照正解走到指定關卡就停（付錢、外帶的餐具問題、內用的餐具調味都由 oracle 走）
   window.payTo = (ORC, stop) => { let n = 0; while (Game.state !== stop && !['END', 'RESULT'].includes(Game.state) && n++ < 40) { const a = (0, eval)('(' + ORC + ')')(); go(a); } };
@@ -275,6 +275,48 @@ with sync_playwright() as p:
     ctx, page, errs = new_game(b)
     ctx.close(); ctx = b.new_context(); ctx.route('**/*', route); pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{PORT}/games/noodle/index.html'); pg.wait_for_timeout(400)
     tx = pg.inner_text('#login-screen .flavor-text'); check('登入說明：你去麵店幫Ami買麵…要不要滷味', '你去麵店幫Ami買麵' in tx and '要不要滷味' in tx and '仔細看清楚' in tx, tx[:80]); ctx.close()
+    # 9. 核對的句子（2026-12-04）：兩碗一起念、更正句說清楚是哪一碗、滷味整盤重講
+    ctx, page, errs = new_game(b)
+    r = page.evaluate("""() => {
+      const [dry, soup, wonton] = NOODLES, [no, little] = SPICY;
+      const o = (n, size, scal, spicy = no) => ({ noodle: n, size, spicy, scal, sides: [], eat: 'togo' });
+      const f = (keys, A, w, S = A) => fixSay(keys, A, S, w);
+      return [
+        f(['scal'], o(soup, 's', true), o(wonton, 'l', false)),
+        f(['size'], o(soup, 's', true), o(wonton, 'l', false)),
+        f(['size', 'scal'], o(soup, 's', false), o(wonton, 'l', false)),
+        f(['noodle'], o(soup, 's', false), o(wonton, 'l', false)),
+        f(['scal'], o(soup, 's', true), o(soup, 'l', false)),
+        f(['scal'], o(soup, 's', true), o(soup, 's', false)),
+        f(['scal'], o(soup, 's', false), o(soup, 's', false)),
+        f(['size'], o(soup, 's', false), o(soup, 'l', false), o(soup, 'l', false)),
+        f(['size'], o(soup, 'l', false), o(soup, 'l', false), o(soup, 's', false)),
+        f(['noodle'], o(soup, 's', false), o(soup, 's', false)),
+        f(['sides'], { ...o(soup, 's', false), sides: [SIDES[5], SIDES[0]] }, o(wonton, 'l', false)),
+        f(['eat'], o(soup, 's', false), o(wonton, 'l', false))
+      ];
+    }""")
+    want = ['不好意思，湯麵要加蔥。', '不好意思，湯麵要小碗。', '不好意思，湯麵要小碗、不要蔥。', '不好意思，我點的是小碗湯麵跟大碗餛飩麵。', '不好意思，小碗的要加蔥。', '不好意思，一碗要加蔥，一碗不要蔥。',
+            '不好意思，兩碗都不要蔥。', '不好意思，湯麵是一碗大的、一碗小的。', '不好意思，兩碗湯麵都要大碗。', '不好意思，我點的是兩碗小碗湯麵，都不要辣、不要蔥。', '不好意思，滷味是豬耳朵跟滷蛋。', '不好意思，我要外帶。']
+    for got, w in zip(r, want): check('更正句：' + w, got == w, got)
+    page.evaluate("(()=>{const T=Game.task.truth;order({noodle:NOODLES.indexOf(T.noodle),size:T.size,spicy:SPICY.indexOf(T.spicy),scal:T.scal,sides:T.sides.map(s=>s.id),extra:['seaweed'],eat:T.eat});setOC('size')})()")
+    say = ami_end(page)
+    check('老闆複誦：兩碗一起念，不說「你自己的」', '跟你確認一下' in say and '你自己的是' not in say and '牛肉麵' in say, say)
+    n = page.evaluate("(()=>{const a=[...document.querySelectorAll('.duo .bowl')].map(e=>e.getBoundingClientRect());return a.length===2&&Math.abs(a[0].top-a[1].top)<2&&a[0].right<=a[1].left})()")
+    check('Ami 的、自己的兩碗左右並排', n)
+    page.evaluate("go(ocAns(true))")
+    m = page.evaluate("[Game.task.mine.size===Game.task.truth.size, Game.task.mine.sides.some(s=>s.id==='seaweed'), Game.mistakes]")
+    check('更正後：改回正確的，自己多夾的滷味還在', m == [True, True, 0], m)
+    ctx.close()
+    ctx, page, errs = new_game(b)
+    page.evaluate("(()=>{go('走進麵店');go('我要小碗的湯麵。');Game.sel={spicy:SPICY[0],scal:false};go('確定');Game.sel={noodle:NOODLES[3],size:'l',spicy:SPICY[0],scal:false};go('確定');go('這樣就好了，謝謝。');go(sidePick(SIDES[0]))})()")
+    page.evaluate("Game.handleChoice('夾好了')")
+    say = ami_end(page); st = page.evaluate('Game.state')
+    check('滷味裝好和「內用還是外帶」在同一頁（沒有過場）', st == 'EAT' and '裝好了' in say and '內用還是外帶' in say, [st, say])
+    lab = page.evaluate("['togo','here','here'].map((e,i)=>NEXT_LABEL.HANDOVER(i===2?'SAUCE':'PAY',{mine:{eat:e}}))")
+    check('過場按鈕：外帶／內用坐著等／拿完調味', lab == ['等老闆打包', '等麵上桌', '看看麵對不對'], lab)
+    check('核對句子測試沒有程式錯誤', not errs, errs[:2]); ctx.close()
+
     b.close()
 
 print('\n失敗：', len(fails)); [print(' -', f) for f in fails]
