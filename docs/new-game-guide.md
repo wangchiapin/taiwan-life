@@ -127,6 +127,7 @@
 3. `tools/tiendadebebidas-d75ac.rules.txt`（`scoreCols`、`scenes`）。
 4. 推上去之後 Ben 要做：把 `tools/tiendadebebidas-d75ac.rules.txt` 貼到 Firebase console 發布；管理員頁「設定檢查」建新排行榜的複合索引（score 降冪＋elapsed 升冪）；「地圖開關」打開遊戲。
 5. 最後更新 README.md 的場景 ID 清單，和這個遊戲自己的那一段說明。
+6. 想讓玩家知道有新關卡：在 `index.html` 的 `NEWS` 加一筆（`id`＋房子名的拼音）。進地圖時會跳「新關卡開放了」視窗（只列管理員頁已開啟、這個裝置還沒提示過的，有「帶我去」），因為新房子都在地圖很下面。測試：`python3 tools/news_test.py`。
 
 ## 11. 推上去之前
 

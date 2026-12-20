@@ -91,6 +91,17 @@ html{color-scheme:light}
   .story-chip.off { background: #ece8d8; border-color: #b9b29a; color: #8a8470; }
   .story-go { flex: none; margin-top: 12px; width: 100%; background: var(--accent); color: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px; font-size: 20px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink); }
   .story-go small { display: block; font-size: 12px; font-weight: 400; }
+  .news-title { font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .news-tr { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+  .news-rows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+  .news-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
+  .news-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .news-emoji { font-size: 26px; }
+  .news-nt { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+  .news-nt b { font-size: 18px; }
+  .news-nt small { font-size: 11px; color: var(--muted); }
+  .news-go { flex: none; background: var(--accent); color: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 12px; font-size: 16px; font-weight: 700; box-shadow: 2px 2px 0 var(--ink); }
+  .news-go small { display: block; font-size: 11px; font-weight: 400; }
   .story-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-size: 16px; line-height: 1; padding: 0; }
   #btn-help.ping { animation: ping 1s 2; }
   @keyframes ping { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.4); background: #f2b632; } }
@@ -1473,7 +1484,7 @@ const Story = {
     if (S.lang !== 'zh') go.appendChild(this.el('small', '', repeat ? X('Volver al mapa', 'Back to the map') : X('¡Quiero sobrevivir!', "I'm going to survive!")));
     go.onclick = () => {
       if (repeat) this.close();
-      else { this.markSeen(); this.close(() => { const b = document.getElementById('btn-help'); b.classList.add('ping'); setTimeout(() => b.classList.remove('ping'), 2100); mapHint(); }); }
+      else { this.markSeen(); News.markAllLive(); this.close(() => { const b = document.getElementById('btn-help'); b.classList.add('ping'); setTimeout(() => b.classList.remove('ping'), 2100); mapHint(); }); }
     };
     card.appendChild(go);
     ov.appendChild(card);
@@ -1499,6 +1510,88 @@ const Story = {
     setTimeout(done, 380);
   }
 };
+/* ══════════════════════════════════════
+   新關卡提示：新房子在地圖很下面，玩家不會自己走過去——進地圖時跳一個視窗說「新關卡開放了」，
+   每間旁邊有「帶我去」（把小人移到那間房子門口，畫面跟著過去）。每個裝置每間只提示一次。
+   以後開放新遊戲，把它的 id 加進 NEWS 就好（只會列出「已開放」又「這個裝置還沒提示過」的）。
+══════════════════════════════════════ */
+const NEWS_KEY = 'taiwan_news_seen';
+const NEWS = [
+  { id: 'guandi', p: 'Guān dì miào' },
+  { id: 'yansuji', p: 'yán sū jī' }
+];
+const News = {
+  shown: false, seenMem: [],
+  seenList() { try { return JSON.parse(localStorage.getItem(NEWS_KEY) || '[]').concat(this.seenMem); } catch (e) { return this.seenMem.slice(); } },
+  mark(ids) {
+    this.seenMem = this.seenMem.concat(ids);
+    try { localStorage.setItem(NEWS_KEY, JSON.stringify([...new Set(this.seenList())])); } catch (e) {}
+  },
+  /* 第一次玩的人先看背景說明，不跳新關卡（現在開放的都當作看過） */
+  markAllLive() { this.mark(NEWS.filter(n => { const sc = SCENES.find(s => s.id === n.id); return sc && isLive(sc); }).map(n => n.id)); },
+  pending() {
+    const seen = this.seenList();
+    return NEWS.filter(n => { const sc = SCENES.find(s => s.id === n.id); return sc && isLive(sc) && !seen.includes(n.id); });
+  },
+  maybe() {
+    if (this.shown || Story.on || current || !S.name || document.getElementById('intro').style.display !== 'none') return;
+    if (!Story.seen()) return;
+    const items = this.pending(); if (!items.length) return;
+    this.shown = true; this.show(items);
+  },
+  show(items) {
+    const ov = document.getElementById('story-ov'), simp = S.script === 'simp', zhT = (a, b) => simp ? b : a;
+    const el = (tag, cls, text) => Story.el(tag, cls, text);
+    ov.innerHTML = ''; ov.classList.remove('closing');
+    const card = el('div', 'story-card rep'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
+    const x = el('button', 'story-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', zhT('關閉', '关闭') + ' · Cerrar'); card.appendChild(x);
+    const body = el('div', 'story-body');
+    const say = (zh, py, tr) => {
+      body.appendChild(el('div', 'story-zh', zh));
+      const q = Story.py(py); if (q) body.appendChild(el('div', 'story-py', q));
+      if (tr) body.appendChild(el('div', 'story-tr', tr));
+    };
+    body.appendChild(el('div', 'news-title', zhT('🎉 新關卡開放了！', '🎉 新关卡开放了！')));
+    { const q = Story.py('xīn guān kǎ kāi fàng le!'); if (q) body.appendChild(el('div', 'story-py', q)); }
+    if (S.lang !== 'zh') body.appendChild(el('div', 'news-tr', X('¡Nuevos niveles disponibles!', 'New levels are open!')));
+    body.appendChild(el('div', 'story-h', ''));
+    say(zhT('新的小房子在地圖的最下面，要走很遠喔！', '新的小房子在地图的最下面，要走很远喔！'), 'xīn de xiǎo fáng zi zài dì tú de zuì xià miàn, yào zǒu hěn yuǎn o!',
+      S.lang === 'zh' ? '' : X('Las casitas nuevas están en la parte de abajo del mapa. ¡Hay que caminar bastante!', 'The new little houses are at the very bottom of the map — quite a walk!'));
+    const rows = el('div', 'news-rows');
+    items.forEach(n => {
+      const sc = SCENES.find(s => s.id === n.id), b = buildings.find(b => b.sc.id === n.id);
+      const row = el('div', 'news-row');
+      const name = el('div', 'news-name'); name.appendChild(el('span', 'news-emoji', sc.emoji));
+      const t = el('div', 'news-nt'); t.appendChild(el('b', '', Story.sceneName(sc)));
+      const q = Story.py(n.p); if (q) t.appendChild(el('span', 'story-py', q));
+      if (S.lang !== 'zh') t.appendChild(el('small', '', X(sc.es, sc.en)));
+      name.appendChild(t); row.appendChild(name);
+      const go = el('button', 'news-go', zhT('帶我去', '带我去')); go.type = 'button';
+      if (S.lang !== 'zh') go.appendChild(el('small', '', X('Ir allí', 'Take me there')));
+      go.onclick = () => this.close(() => this.teleport(b));
+      row.appendChild(go); rows.appendChild(row);
+    });
+    body.appendChild(rows); card.appendChild(body);
+    const ok = el('button', 'story-go', zhT('知道了', '知道了')); ok.type = 'button';
+    if (S.lang !== 'zh') ok.appendChild(el('small', '', X('Entendido', 'Got it')));
+    card.appendChild(ok); ov.appendChild(card);
+    const shut = () => this.close();
+    x.onclick = ok.onclick = shut; ov.onclick = e => { if (e.target === ov) shut(); };
+    this.mark(items.map(n => n.id));                         // 跳出來就算提示過（不管是按「知道了」還是「帶我去」）
+    Story.on = true; Story.repeat = true; P.held = null; P.path = [];
+    ov.classList.add('show');
+    try { ok.focus({ preventScroll: true }); } catch (e) {}
+    try { gtag('event', 'map_news_popup', { places: items.map(n => n.id).join(',') }); } catch (e) {}
+  },
+  close(then) { Story.close(then); },
+  /* 把小人移到那間房子門口（畫面會慢慢滑過去） */
+  teleport(b) {
+    if (!b) return;
+    P.moving = null; P.path = []; P.held = null;
+    P.x = b.out.x; P.y = b.out.y; P.dir = 'up';
+    try { gtag('event', 'map_news_go', { place: b.sc.id }); } catch (e) {}
+  }
+};
 document.getElementById('btn-help').onclick = () => { if (!Story.on) Story.show(true); };
 addEventListener('keydown', e => { if (Story.on && Story.repeat && e.key === 'Escape') Story.close(); });
 document.getElementById('set-open').onclick = () => SetUI.open();
@@ -1513,7 +1606,7 @@ function begin() {
   S.name = v; save();
   document.getElementById('intro').style.display = 'none';
   updateHud(); pullProgress();
-  Story.maybeFirst();
+  Story.maybeFirst(); News.maybe();
 }
 /* 換裝置：輸入代碼 → 讀回名字和地圖進度 */
 document.getElementById('code-go').onclick = async () => {
@@ -1578,6 +1671,7 @@ if (S.name) {
   if (!S.code) { S.code = TWPlayer.codeFor(S.name); save(); }    // 以前就玩過的人：補一個代碼
   updateHud(); pullProgress();
   Story.maybeFirst();                                            // 這個裝置還沒看過背景說明的人也跳一次
+  News.maybe();
 }
 document.getElementById('who').onclick = () => { document.getElementById('name').value = S.name; document.getElementById('intro').style.display = 'flex'; };
 /* 地圖開關：讀 Firebase 的 settings/map，打開的新遊戲才能進去（讀不到就維持維修中） */
@@ -1589,6 +1683,7 @@ TWFB.when(async fb => {
   Object.keys(o).forEach(k => { OPEN[k] = o[k] === true; });
   buildings.forEach(b => { b.soon = !!b.sc.status || !isLive(b.sc); });
   updateHud();
+  News.maybe();                                                  // 讀到哪些新遊戲開放後，再提示新關卡
 });
 window.WorldMap = { EV, VEHICLES, WALKERS, AMI, respawnEvent, P, S, SCENES, buildings, goTo, openGame, closeGame };
 requestAnimationFrame(tick);
