@@ -127,13 +127,51 @@ const ADMIN = 'a2224907@gmail.com';
 /* ---- 我的裝置（不計入統計）----
    清單存在這個瀏覽器的 localStorage「ben-my-devices」，華語老師分享區後台和台灣生存日記後台同網域、共用同一份。
    u＝遊玩紀錄的裝置代碼（匿名登入，app 名稱 hgplays，跟遊戲裡的一樣）；c＝台灣生存日記的玩家代碼。
+   2026-12-26 起另外備份在雲端 memorma-24dab 的 admin_prefs/devices（只有管理員讀寫），手機、電腦、各後台共用同一份。
+   這個後台登入的是 tiendadebebidas，所以雲端同步另外用 memorma 管理員登入一次（瀏覽器會記住，之後自動同步）。
+   規則：清單一改就先存本機並標記「還沒上傳」；連上雲端時，沒有待上傳的改動 → 以雲端為準；有 → 兩邊合併後上傳。
    兩個檔案（share-zone 的 stats.html、taiwan-life 的 admin/index.html）有同一段，改的時候一起改。 */
 const MyDev = (() => {
   const KEY = "ben-my-devices", SHOW = "ben-my-devices-show";
   const CFG = { apiKey: "AIzaSyC_YSDn2OH6_GKKwCq0d8QFNl3fYXzTC60", authDomain: "memorma-24dab.firebaseapp.com", projectId: "memorma-24dab", appId: "1:806709458465:web:f0d12acb2f911f2f165560" };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const load = () => { const x = read(KEY, {}); return { u: x.u || {}, c: x.c || {} }; };
-  const save = x => { try { localStorage.setItem(KEY, JSON.stringify(x)); } catch (e) { alert("這個瀏覽器不能儲存（無痕模式？）"); } };
+  const DIRTY = "ben-my-devices-dirty";   // 本機有還沒上傳到雲端的改動
+  let cc = null;                          // memorma 的連線 { F, db, user }；連上並確認是管理員才有值
+  const dref = () => cc.F.doc(cc.db, "admin_prefs", "devices");
+  const same = (a, b) => JSON.stringify([a.u, a.c]) === JSON.stringify([b.u, b.c]);
+  async function connect(interactive) {   // true＝已連上雲端；interactive＝可以跳出 Google 登入視窗
+    try {
+      const V = "10.12.2", CDN = "https://www.gstatic.com/firebasejs/" + V + "/";
+      const A = await import(CDN + "firebase-app.js"), Au = await import(CDN + "firebase-auth.js"), F = await import(CDN + "firebase-firestore.js");
+      const app = A.getApps().find(a => a.name === "md-sync") || A.initializeApp(CFG, "md-sync");
+      const auth = Au.getAuth(app);
+      await auth.authStateReady();
+      if (!auth.currentUser && interactive) await Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+      if (!auth.currentUser || auth.currentUser.email !== ADMIN) { cc = null; return false; }
+      cc = { F, db: F.getFirestore(app), user: auth.currentUser };
+      return true;
+    } catch (e) { console.warn("我的裝置：連雲端失敗", e); cc = null; return false; }
+  }
+  async function push() {   // 本機清單整份上傳；成功才清掉「待上傳」標記
+    if (!cc) return false;
+    try { const x = load(); await cc.F.setDoc(dref(), { u: x.u, c: x.c, at: cc.F.serverTimestamp() }); localStorage.removeItem(DIRTY); return true; }
+    catch (e) { console.warn("我的裝置：上傳雲端失敗", e); return false; }
+  }
+  const save = x => { try { localStorage.setItem(KEY, JSON.stringify(x)); localStorage.setItem(DIRTY, "1"); } catch (e) { alert("這個瀏覽器不能儲存（無痕模式？）"); } push(); };
+  async function sync() {   // 回傳本機清單有沒有被雲端改掉
+    if (!cc) return false;
+    try {
+      const snap = await cc.F.getDoc(dref()), local = load(), dirty = localStorage.getItem(DIRTY) === "1";
+      if (!snap.exists()) { if (Object.keys(local.u).length + Object.keys(local.c).length) await push(); return false; }
+      const d = snap.data(), cloud = { u: d.u || {}, c: d.c || {} };
+      const next = dirty ? { u: { ...cloud.u, ...local.u }, c: { ...cloud.c, ...local.c } } : cloud;
+      const changed = !same(next, local);
+      if (changed) localStorage.setItem(KEY, JSON.stringify(next));
+      if (dirty) { if (!same(next, cloud)) await push(); else localStorage.removeItem(DIRTY); }
+      return changed;
+    } catch (e) { console.warn("我的裝置：讀雲端失敗", e); return false; }
+  }
   const excluding = () => { try { return localStorage.getItem(SHOW) !== "1"; } catch (e) { return true; } };
   const setExcluding = on => { try { on ? localStorage.removeItem(SHOW) : localStorage.setItem(SHOW, "1"); } catch (e) {} };
   async function thisUid() {   // 這個瀏覽器玩遊戲時用的裝置代碼；還沒玩過就先建立，之後遊戲會沿用
@@ -175,7 +213,8 @@ const MyDev = (() => {
       const b = (act, txt, extra = "") => `<button type="button" class="btn small ghost" data-md="${act}"${extra}>${txt}</button>`;
       el.innerHTML = `<details${open ? " open" : ""}><summary style="cursor:pointer;font-weight:700">📵 我的裝置（清單 ${rows.length} 項・${excluding() ? "統計不計入" : "目前有計入"}）</summary>
         <label style="display:block;margin:8px 0"><input type="checkbox" data-md="ex"${excluding() ? " checked" : ""}> 統計時不計入下面清單</label>
-        <p style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">${b("add", "➕ 這是我的裝置")}${b("copy", "📋 複製這台的代碼")}</p>
+        <p style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">${b("add", "➕ 這是我的裝置")}${b("copy", "📋 複製這台的代碼")}${cc ? "" : b("cloud", "☁️ 連雲端同步（管理員登入）")}</p>
+        <p style="margin:4px 0;font-size:12px;opacity:.75">${cc ? "☁️ 已連上雲端，清單手機、電腦共用。" : "還沒連雲端：清單只存在這個瀏覽器。"}</p>
         <p style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap"><input type="text" data-md="in" placeholder="貼上另一台裝置的代碼（ME| 開頭）" style="flex:1;min-width:200px">${b("paste", "加入")}</p>
         ${text ? `<textarea readonly rows="2" style="width:100%;font-size:12px">${h(text)}</textarea>` : ""}
         ${msg ? `<p style="margin:6px 0;font-weight:700">${h(msg)}</p>` : ""}
@@ -183,6 +222,8 @@ const MyDev = (() => {
         <p style="margin:6px 0;font-size:12px;opacity:.75">電腦：用平常玩遊戲的瀏覽器按「這是我的裝置」。手機：用平常玩遊戲的瀏覽器開這一頁，按「複製這台的代碼」，傳到電腦貼上。清過瀏覽器資料或換瀏覽器後要重新加入。排行榜和老師中心成績不受影響。</p></details>`;
       const q = s => el.querySelector(`[data-md="${s}"]`);
       el.querySelector("details").ontoggle = e => { open = e.target.open; };
+      const cb = q("cloud");
+      if (cb) cb.onclick = async () => { msg = (await connect(true)) ? ((await sync()) ? "已和雲端同步。" : "已連上雲端。") : "沒有連上雲端（要用管理員帳號登入）。"; draw(); changed(); };
       q("ex").onchange = e => { setExcluding(e.target.checked); draw(); changed(); };
       q("add").onclick = async () => {
         const d = await thisDevice();
@@ -204,6 +245,7 @@ const MyDev = (() => {
       el.querySelectorAll('[data-md="rm"]').forEach(x2 => x2.onclick = () => { const y = load(); delete y[x2.dataset.t][x2.dataset.k]; save(y); msg = "已移除。"; draw(); changed(); });
     }
     draw();
+    connect(false).then(ok => ok && sync()).then(ch => { draw(); if (ch) changed(); });   // 之前登入過就自動同步
     return draw;
   }
   return { load, add, excluding, panel };
